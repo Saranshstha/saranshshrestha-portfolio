@@ -1575,6 +1575,47 @@
         }
 
         @media(max-width:860px) {
+            .bar {
+                align-items: center;
+                gap: .35rem
+            }
+
+            .bar>a.pill {
+                flex: 1 1 0;
+                min-width: 0;
+                height: 2.65rem;
+                padding: .45rem .7rem;
+                gap: .45rem;
+                white-space: nowrap;
+                overflow: hidden
+            }
+
+            .bar .brand-name {
+                min-width: 0;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap
+            }
+
+            .bar #alt {
+                flex: 0 0 5em;
+                width: 5em;
+                overflow: hidden;
+                text-align: right;
+                white-space: nowrap
+            }
+
+            .bar .pr {
+                flex: 0 0 auto;
+                gap: .35rem
+            }
+
+            .bar .pr .pill {
+                height: 2.65rem;
+                padding: .45rem .65rem;
+                white-space: nowrap
+            }
+
             section {
                 align-items: flex-start;
                 padding: 5rem 1.2rem 3.4rem
@@ -1809,6 +1850,20 @@
             }
         }
 
+        .brand-short {
+            display: none
+        }
+
+        @media(max-width:360px) {
+            .brand-full {
+                display: none
+            }
+
+            .brand-short {
+                display: inline
+            }
+        }
+
         @media(prefers-reduced-motion:reduce) {
 
             *,
@@ -1898,7 +1953,8 @@
     </div>
     <div id="prog" aria-hidden="true"></div>
     <div class="sr" id="live" aria-live="polite"></div>
-    <div class="bar"><a class="pill" href="#top" data-go="0">Saransh Shrestha<span id="alt">Gate</span></a>
+    <div class="bar"><a class="pill" href="#top" data-go="0"><span class="brand-name"><span class="brand-full">Saransh
+                    Shrestha</span><span class="brand-short">Saransh</span></span><span id="alt">Gate</span></a>
         <div class="pr"><a class="pill cta mag" href="#summit" data-go="6">Say hello</a><button class="pill"
                 id="menuBtn" aria-expanded="false" aria-controls="menu">Menu</button></div>
     </div>
