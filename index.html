@@ -1679,11 +1679,7 @@
             }
 
             #trail {
-                top: auto;
-                bottom: .7rem;
-                right: 50%;
-                transform: translateX(50%);
-                flex-direction: row
+                display: none
             }
 
             .sum {
@@ -1692,6 +1688,124 @@
 
             .hint {
                 display: none
+            }
+
+            .pinsec.jatra .pin {
+                height: auto
+            }
+
+            .pinsec.jatra .stick {
+                position: static;
+                height: auto;
+                overflow: visible
+            }
+
+            .pinsec.jatra .stick {
+                display: block;
+                padding: 5rem 1.2rem calc(4rem + env(safe-area-inset-bottom))
+            }
+
+            .pinsec.jatra .spine,
+            .pinsec.jatra .pbar,
+            .pinsec.jatra .hint {
+                display: none
+            }
+
+            .pinsec.jatra .slide {
+                position: static !important;
+                visibility: visible !important;
+                margin-bottom: 2rem
+            }
+
+            .pinsec.jatra .jslides {
+                min-width: 0
+            }
+
+            .pinsec.jatra .jslides .slide {
+                height: auto;
+                grid-template-columns: 1fr;
+                grid-template-rows: auto auto;
+                gap: 1rem
+            }
+
+            .pinsec.jatra .frame {
+                height: clamp(12rem, 62vw, 18rem);
+                border-width: 8px;
+                border-radius: 8px 8px 72px 8px
+            }
+
+            .pinsec.path .psl {
+                top: auto;
+                bottom: calc(1rem + env(safe-area-inset-bottom));
+                width: auto;
+                height: min(58svh, 34rem);
+                display: flex;
+                flex-direction: column;
+                justify-content: flex-start;
+                gap: .6rem;
+                padding: .9rem;
+                color: var(--teak);
+                background: rgba(255, 245, 225, .94);
+                border: 2px solid var(--teak);
+                border-radius: 16px;
+                box-shadow: 8px 10px 0 rgba(58, 24, 16, .35);
+                backdrop-filter: blur(7px);
+                z-index: 3
+            }
+
+            .pinsec.path .lh h3 {
+                font-size: clamp(1.6rem, 7.5vw, 2.2rem);
+                color: var(--teak);
+                text-shadow: none
+            }
+
+            .pinsec.path .lh .mono,
+            .pinsec.path .lh .meaning {
+                color: var(--teak);
+                text-shadow: none
+            }
+
+            .pinsec.path .lh .meaning {
+                font-size: .92rem;
+                line-height: 1.4;
+                margin-top: .25rem
+            }
+
+            .pinsec.path .vcs {
+                min-height: 0;
+                flex: 1 1 auto;
+                flex-direction: column;
+                overflow-y: auto;
+                overscroll-behavior: contain;
+                gap: .6rem
+            }
+
+            .pinsec.path .vc,
+            .pinsec.path .vc+.vc {
+                flex: 0 0 auto;
+                overflow: visible;
+                padding: .8rem;
+                border-radius: 12px;
+                transform: none !important
+            }
+
+            .pinsec.seals .frame.badge {
+                height: clamp(15rem, 72vw, 20rem);
+                border-width: 8px;
+                border-radius: 8px 8px 72px 8px
+            }
+        }
+
+        @media(max-width:860px) and (prefers-reduced-motion:no-preference) {
+            .pinsec.jatra .jslides .slide {
+                opacity: 0;
+                transform: translateY(24px);
+                transition: opacity .55s ease, transform .55s ease
+            }
+
+            .pinsec.jatra .jslides .slide.in-view {
+                opacity: 1;
+                transform: none
             }
         }
 
@@ -1976,7 +2090,7 @@
                 <div><b id="lbT"></b>
                     <div class="mono" id="lbM"></div>
                 </div>
-                <div class="row2"><a class="btn" id="lbL" target="_blank" rel="noopener">Verify on Credly ↗</a><button
+                <div class="row2"><a class="btn" id="lbL" target="_blank" rel="noopener">Verify ↗</a><button
                         class="btn ghostb" id="lbX" type="button">Close</button></div>
             </figcaption>
         </figure>
@@ -2084,7 +2198,7 @@
         };
         const CI = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="2.8"/></svg>';
         $('#cspine').innerHTML = CE.map((c, i) => `<button data-t aria-pressed="false"><span>0${i + 1}</span> ${c.id === 'mlnlp' ? 'ML for NLP' : c.n.replace('Object-Oriented Programming', 'OOP').replace('Machine Learning ', 'ML ')}</button>`).join('');
-        $('#cslides').innerHTML = CE.map((c, i) => { const im = IMGS[c.id], u = LINKS.certs[c.id]; return `<article class="slide"><div class="jt"><div class="big" aria-hidden="true">0${i + 1}</div><h3>${c.n}</h3><p class="mono tag">${c.by} · ${c.date}</p><p>${c.d}</p><div class="chips" aria-label="Skills">${c.sk.map(x => `<span>${x}</span>`).join('')}</div><div class="row2"><button class="btn mag" data-lb="${i}" type="button">${CI} View certificate</button>${u ? `<a class="btn ghostb" href="${u}" target="_blank" rel="noopener">Verify on Credly ↗</a>` : ''}</div></div><figure class="frame badge" data-lb="${i}">${im ? `<img src="${im.badge}" alt="${c.n} badge">` : star(...c.seal)}</figure></article>` }).join('');
+        $('#cslides').innerHTML = CE.map((c, i) => { const im = IMGS[c.id], u = LINKS.certs[c.id]; return `<article class="slide"><div class="jt"><div class="big" aria-hidden="true">0${i + 1}</div><h3>${c.n}</h3><p class="mono tag">${c.by} · ${c.date}</p><p>${c.d}</p><div class="chips" aria-label="Skills">${c.sk.map(x => `<span>${x}</span>`).join('')}</div><div class="row2"><button class="btn mag" data-lb="${i}" type="button">${CI} View certificate</button>${u ? `<a class="btn ghostb" href="${u}" target="_blank" rel="noopener">Link ↗</a>` : ''}</div></div><figure class="frame badge" data-lb="${i}">${im ? `<img src="${im.badge}" alt="${c.n} badge">` : star(...c.seal)}</figure></article>` }).join('');
         const lbx = $('#lbx'); let lbFrom = null;
         function openLb(i, from) {
             const c = CE[i], im = IMGS[c.id]; if (!im) { toast('Certificate picture not added yet'); return } lbFrom = from; $('#lbImg').src = im.full; $('#lbImg').alt = c.n + ' certificate'; $('#lbT').textContent = c.n; $('#lbM').textContent = c.by + ' · ' + c.date; const L = $('#lbL'), u = LINKS.certs[c.id]; L.style.display = u ? '' : 'none'; if (u) L.href = u;
@@ -2403,17 +2517,39 @@
         const path3d = mk3d($('#pgl'), {
             fov: 36, ground: true, fog: true, dpr: 1.6, shadows: true, sky: 0xbcd8f5, gnd: 0x8b7355, hemi: .7, sun: 1.5, exp: 1.1, build: buildSquare, update: (a, t, W, H) => {
                 const v = clamp(pathSm * 5 - .5, 0, 4), i = Math.min(3, Math.floor(v)), f = v - i, e = f * f * (3 - 2 * f), A = KF[i], B2 = KF[i + 1], L = k => A[k] + (B2[k] - A[k]) * e;
-                const az = L('az'), d = L('d'); a.cam.position.set(Math.sin(az) * d, L('cy'), Math.cos(az) * d); a.cam.lookAt(0, L('ty'), 0);
-                const wide = W > 860; a.cam.setViewOffset(W, H, wide ? -W * .2 : 0, wide ? 0 : H * .22, W, H); a.cam.updateProjectionMatrix()
+                const wide = W > 860, az = L('az'), d = L('d') * (wide ? 1 : 1.12);
+                a.cam.position.set(Math.sin(az) * d, L('cy'), Math.cos(az) * d);
+                a.cam.lookAt(0, L('ty') + (wide ? 0 : 1), 0);
+                a.cam.setViewOffset(W, H, wide ? -W * .2 : 0, wide ? 0 : H * .12, W, H); a.cam.updateProjectionMatrix()
             }
         });
 
         /* ===== smooth pinned stories ===== */
         const pins = $$('.pin').map(el => ({ el, n: +el.dataset.n, slides: $$('.slide', el), ticks: $$('[data-t]', el), p: 0, sm: 0, cur: -1, done: -1, path: el.closest('#path') }));
+        const mobileCards = $$('.pinsec.jatra .jslides .slide');
+        let cardObserver = null, cardRevealMode = null;
+        function observeMobileCards() {
+            const compact = innerWidth <= 860 && !reduce;
+            if (compact === cardRevealMode) return;
+            cardRevealMode = compact;
+            if (cardObserver) cardObserver.disconnect();
+            cardObserver = null;
+            mobileCards.forEach(card => card.classList.remove('in-view'));
+            if (!compact) return;
+            if (!('IntersectionObserver' in window)) {
+                mobileCards.forEach(card => card.classList.add('in-view'));
+                return;
+            }
+            cardObserver = new IntersectionObserver(entries => entries.forEach(entry => entry.target.classList.toggle('in-view', entry.isIntersecting)), { root: sc, threshold: .15 });
+            mobileCards.forEach(card => cardObserver.observe(card));
+        }
+        addEventListener('resize', observeMobileCards);
+        observeMobileCards();
+        let compactPins = null;
         pins.forEach(P => P.ticks.forEach((t, i) => t.onclick = () => { const vh = sc.clientHeight, r = P.el.getBoundingClientRect(), sr = sc.getBoundingClientRect(); sc.scrollTo({ top: sc.scrollTop + (r.top - sr.top) + ((i + .5) / P.n) * (r.height - vh), behavior: reduce ? 'auto' : 'smooth' }) }));
         function applyPin(P) {
-            const v = P.sm * P.n, n = P.n; P.el.style.setProperty('--tp', P.sm.toFixed(4));
-            if (!reduce) P.slides.forEach((s, j) => { const x = v - (j + .5), o = clamp((.5 - Math.abs(x)) / .16, 0, 1); s.style.opacity = o.toFixed(3); s.style.visibility = o < .01 ? 'hidden' : 'visible'; s.style.pointerEvents = o > .6 ? 'auto' : 'none'; s.style.setProperty('--x', x.toFixed(3)); s.style.transform = `translateY(${(-x * 60).toFixed(1)}px)` });
+            const v = P.sm * P.n, n = P.n, mobilePath = P.path && innerWidth <= 860, fade = mobilePath ? .24 : .16, lift = mobilePath ? 82 : 60; P.el.style.setProperty('--tp', P.sm.toFixed(4));
+            if (!reduce) P.slides.forEach((s, j) => { const x = v - (j + .5), o = clamp((.5 - Math.abs(x)) / fade, 0, 1); s.style.opacity = o.toFixed(3); s.style.visibility = o < .01 ? 'hidden' : 'visible'; s.style.pointerEvents = o > .6 ? 'auto' : 'none'; s.style.setProperty('--x', x.toFixed(3)); s.style.transform = `translateY(${(-x * lift).toFixed(1)}px)` });
             const i = clamp(Math.floor(v), 0, n - 1); if (i !== P.cur) { P.cur = i; const lv = $('#live'); if (lv && P.ticks[i]) lv.textContent = P.ticks[i].textContent.trim() + ', step ' + (i + 1) + ' of ' + n; P.ticks.forEach((b, j) => b.setAttribute('aria-pressed', j === i)); P.slides.forEach((s, j) => s.setAttribute('aria-hidden', j !== i)) }
         }
         let cur = -1, queued = false, lastStory = -1; function hashGo() { const i = secs.findIndex(x => x.id === location.hash.slice(1)); if (i > 0) secs[i].scrollIntoView({ behavior: 'auto' }) }
@@ -2426,10 +2562,26 @@
         }
         sc.addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(upd) } }, { passive: true }); addEventListener('resize', upd);
         function frame(t) {
-            requestAnimationFrame(frame); const vh = sc.clientHeight, sr = sc.getBoundingClientRect();
-            const tg = pins.map(P => { const r = P.el.getBoundingClientRect(); return clamp(-(r.top - sr.top) / (r.height - vh), 0, 1) });
-            pins.forEach((P, k) => { P.sm += (tg[k] - P.sm) * (reduce ? 1 : .1); if (Math.abs(tg[k] - P.sm) < .0004) P.sm = tg[k]; if (P.sm !== P.done) { P.done = P.sm; applyPin(P) } });
-            pathSm = pins[1].sm; if (path3d && path3d.story && pins[1].cur >= 0 && pins[1].cur !== lastStory) { lastStory = pins[1].cur; path3d.story(lastStory) }
+            requestAnimationFrame(frame); if (!reduce) {
+                const vh = sc.clientHeight, sr = sc.getBoundingClientRect();
+                const compact = innerWidth <= 860;
+                if (compactPins !== compact) {
+                    compactPins = compact;
+                    if (compact) [pins[0], pins[2]].forEach(P => {
+                        P.done = -1;
+                        P.slides.forEach(s => {
+                            s.setAttribute('aria-hidden', 'false');
+                            s.style.opacity = '';
+                            s.style.visibility = '';
+                            s.style.pointerEvents = '';
+                            s.style.transform = '';
+                        });
+                    });
+                }
+                const activePins = compact ? [pins[1]] : pins;
+                activePins.forEach(P => { const r = P.el.getBoundingClientRect(), t = clamp(-(r.top - sr.top) / (r.height - vh), 0, 1); P.sm += (t - P.sm) * .1; if (Math.abs(t - P.sm) < .0004) P.sm = t; if (P.sm !== P.done) { P.done = P.sm; applyPin(P) } });
+                pathSm = pins[1].sm; if (path3d && path3d.story && pins[1].cur >= 0 && pins[1].cur !== lastStory) { lastStory = pins[1].cur; path3d.story(lastStory) }
+            }
             const dt = t - (frame.l || t); frame.l = t; frame.e = (frame.e || 16) * .96 + dt * .04; if (!frame.q && t > 7000 && frame.e > 46) { frame.q = 1; hero3d && hero3d.lowQ && hero3d.lowQ(); path3d && path3d.lowQ && path3d.lowQ() }
             hero3d && hero3d.draw(t); path3d && path3d.draw(t)
         }
