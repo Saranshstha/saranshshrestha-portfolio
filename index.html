@@ -1512,6 +1512,10 @@
             background: var(--cream)
         }
 
+        .bar .pill.mag {
+            transition: transform .2s
+        }
+
         .cue {
             position: absolute;
             left: 50%;
@@ -1757,8 +1761,8 @@
     <div id="prog" aria-hidden="true"></div>
     <div class="sr" id="live" aria-live="polite"></div>
     <div class="bar"><a class="pill" href="#top" data-go="0">Saransh Shrestha<span id="alt">Gate</span></a>
-        <div class="pr"><a class="pill cta" href="#summit" data-go="6">Say hello</a><button class="pill" id="menuBtn"
-                aria-expanded="false" aria-controls="menu">Menu</button></div>
+        <div class="pr"><a class="pill cta mag" href="#summit" data-go="6">Say hello</a><button class="pill"
+                id="menuBtn" aria-expanded="false" aria-controls="menu">Menu</button></div>
     </div>
     <nav id="trail" aria-label="Sections"></nav>
     <div id="menu" role="dialog" aria-modal="true" aria-label="Sections menu"><button class="pill x"
@@ -1917,7 +1921,7 @@
     </main>
     <div class="lbx" id="lbx" role="dialog" aria-modal="true" aria-labelledby="lbT">
         <figure>
-            <div class="imgw"><img id="lbImg" alt=""></div>
+            <div class="imgw"><img id="lbImg" alt="" src=""></div>
             <figcaption>
                 <div><b id="lbT"></b>
                     <div class="mono" id="lbM"></div>
@@ -1936,7 +1940,13 @@
     <script>
         const LINKS = { github: "https://github.com/saranshstha", certs: { java: "", viz: "", cloud: "https://www.credly.com/badges/182d08b1-385d-427f-948f-5151109c1a3b", data: "https://www.credly.com/badges/0a44bab5-93d0-46de-a2b5-affa882244e1", mlnlp: "https://www.credly.com/badges/86e1d66f-24fc-47e6-89f9-b6a3b900122f", mlf: "https://www.credly.com/badges/b73de096-eda0-4c74-89ab-67df2516aea2" } };
         /* Real hobby photos: put an image data URI (or asset path) here, keyed by hobby name. */
-        const PHOTOS = {};
+        const PHOTOS = {
+            Football: 'img/futball.jpeg',
+            Travel: 'img/travel.jpeg',
+            Food: 'img/food.jpeg',
+            Gym: 'img/gym.jpeg',
+            Gaming: 'img/gaming.jpeg'
+        };
         const EMAIL = "saranshstha@gmail.com", GH = 'https://github.com/Saranshstha/';
         const $ = s => document.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
         const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -1995,14 +2005,14 @@
             Gaming: '<svg viewBox="0 0 240 200" preserveAspectRatio="xMidYMid slice" role="img" aria-label="A game controller"><rect width="240" height="200" fill="#3A1810"/><g fill="#FFC247"><circle cx="30" cy="30" r="3"/><circle cx="210" cy="40" r="3"/><rect x="190" y="160" width="8" height="8"/></g><path d="M60 70h120c22 0 38 30 44 70 3 20-14 26-26 14l-20-22H78l-20 22c-12 12-29 6-26-14 6-40 22-70 44-70z" fill="#FFF5E1"/><path d="M84 92v28M70 106h28" stroke="#3A1810" stroke-width="7" stroke-linecap="round"/><circle cx="162" cy="96" r="7" fill="#B9432A"/><circle cx="182" cy="110" r="7" fill="#FFC247"/><circle cx="162" cy="124" r="7" fill="#6B3320"/><circle cx="142" cy="110" r="7" fill="#FFC247"/></svg>',
             Food: '<svg viewBox="0 0 240 200" preserveAspectRatio="xMidYMid slice" role="img" aria-label="A steaming bowl of dumplings"><rect width="240" height="200" fill="#FFC98A"/><path d="M95 70c-8-10 8-16 0-28M122 66c-8-10 8-16 0-28M148 70c-8-10 8-16 0-28" stroke="#6B3320" stroke-width="4" fill="none" stroke-linecap="round" opacity=".5"/><path d="M40 100h160c0 44-36 78-80 78s-80-34-80-78z" fill="#B9432A"/><ellipse cx="120" cy="100" rx="80" ry="12" fill="#FFC247"/><g fill="#FFF5E1"><circle cx="100" cy="92" r="16"/><circle cx="128" cy="88" r="18"/><circle cx="150" cy="96" r="13"/></g><path d="M170 20l40 96M184 16l40 96" stroke="#3A1810" stroke-width="5" stroke-linecap="round"/></svg>'
         };
-        const H = [['Football', 'Indoor turf', 'Fast games on turf where every touch counts: quick passes, tight spaces, and an hour where nothing else matters.'], ['Gym', 'Strength', 'Showing up and adding a little more each time. It is the same discipline I try to bring to code.'], ['Travel', 'Roads and trails', 'New places and long roads. I come back with stories and a better sense of what is worth building.'], ['Gaming', 'Play', 'Strategy, reflexes and worlds that reward patience, which is not far from debugging.'], ['Food', 'Good meals', 'Always up for a good meal and a new place to try it.']];
+        const H = [['Football', 'Indoor turf', 'Activity, that I unconditionally do and can give hours on without looking at the clock.'], ['Gym', 'Strength', 'Showing up and adding a little more each time. It is the same discipline I try to bring to code.'], ['Travel', 'Roads and trails', 'New places and long roads. I come back with stories and a better sense of what is worth building.'], ['Gaming', 'Play', 'Strategy, reflexes and worlds that reward patience, which is not far from debugging.'], ['Food', 'Good meals', 'Always up for a good meal and a new place to try it.']];
         $('#spine').innerHTML = H.map((h, i) => `<button data-t aria-pressed="false"><span>0${i + 1}</span> ${h[0]}</button>`).join('');
         $('#hslides').innerHTML = H.map((h, i) => `<article class="slide"><div class="jt"><div class="big" aria-hidden="true">0${i + 1}</div><h3>${h[0]}</h3><p class="mono tag">${h[1]}</p><p>${h[2]}</p></div><figure class="frame">${PHOTOS[h[0]] ? `<img src="${PHOTOS[h[0]]}" alt="${h[0]}">` : ART[h[0]]}</figure></article>`).join('');
         /* path content */
         const ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></svg>';
         const cb = (u, l = 'Code') => u ? `<a class="btn mag" href="${u}" target="_blank" rel="noopener">${ICON}${l}</a>` : `<a class="btn mag" href="#" aria-disabled="true" data-missing>${ICON}${l}</a>`;
         const S = [
-            { n: 'Plinth', s: 'Academy', m: '', c: [{ k: 'a', m: 'School · 2022–23', t: 'SEE (Science)', d: 'Global School of Science, NEB. The science foundation I built before moving into computing.' }, { k: 'b', m: 'College · 2024–present', t: 'BSc (Hons) Computing with AI', d: 'Islington College, London Metropolitan University.', li: ['Java and object-oriented programming', 'Databases, data structures and algorithms', 'Machine learning fundamentals'] }] },
+            { n: 'Plinth', s: 'Academy', m: '', c: [{ k: 'a', m: 'School · 2022–23', t: '+2 (Science)', d: 'Global School of Science, NEB. The science foundation I built before moving into computing.' }, { k: 'b', m: 'College · 2024–present', t: 'BSc (Hons) Computing with AI', d: 'Islington College, London Metropolitan University.', li: ['Java and object-oriented programming', 'Databases, data structures and algorithms', 'Machine learning fundamentals'] }] },
             { n: 'Tier I', s: 'First projects', m: '', c: [{ k: 'a', m: 'Python', t: 'Billing Product System', d: 'A modular billing program built from the fundamentals.', li: ['Product listing, purchasing, restocking and billing', 'Rules like Buy 3 Get 1 Free', 'File-based storage, logic split into modules'], u: GH + 'billing-product-system' }, { k: 'b', m: 'ERD · DFD · SQL', t: 'Database Design', d: 'A relational database for a real-world business scenario, planned on paper before any SQL.', li: ['ER diagram, DFD and data dictionaries', 'Normalised step by step from UNF to 3NF'] }] },
             { n: 'Tier II', s: 'Web and structure', m: '', c: [{ k: 'a', m: 'Version 1 · Apache NetBeans', t: 'Car Rental Management System', d: 'The first build, using MVC and core data-structure ideas.', li: ['Sorting, searching, queues and stacks', 'Login page, admin panel and customer panel'], u: GH + 'CarManagementsystem' }, { k: 'b', m: 'Web edition · JSP · Servlets', t: 'Car Rental Management System', d: 'The web version for managing customers, rentals and billing.', li: ['MVC with JDBC and MySQL on Apache Tomcat', 'CRUD for customer, rental and billing records', 'HTML5, CSS and JavaScript front end'], u: GH + 'Car-Rental-Management-System' }] },
             { n: 'Tier III', s: 'Machine learning', m: '', c: [{ k: 'a', m: 'Python · Machine learning', t: 'SmartSpend', d: 'An AI expense tracker that predicts an expense’s category and shows how confident it is.', li: ['TF-IDF and Logistic Regression classifier', 'Streamlit dashboard for entry, summaries and records'], u: GH + 'smartspend-ai-expense-tracker' }, { k: 'b', m: 'Under the hood', t: 'Full stack', d: 'Three layers working together.', li: ['FastAPI REST APIs to add, retrieve, summarise and delete expenses', 'SQLite storage and Pandas', 'Scikit-learn model, packaged with Docker'] }] },
@@ -2043,10 +2053,25 @@
         const R = { fn: v => v.trim().length < 2 ? 'Enter your name (at least 2 characters).' : '', fe: v => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) ? '' : 'Enter an email like name@example.com.', fm: v => v.trim().length < 10 ? 'Write at least 10 characters.' : '' }, E = { fn: 'en', fe: 'ee', fm: 'em' };
         const chk = id => { const el = $('#' + id), m = R[id](el.value); $('#' + E[id]).textContent = m; el.setAttribute('aria-invalid', !!m); return !m };
         Object.keys(R).forEach(id => { $('#' + id).addEventListener('blur', e => { e.target.dataset.t = 1; chk(id) }); $('#' + id).addEventListener('input', e => { if (e.target.dataset.t) chk(id) }) });
+        /* Gmail Compose handler: replace this block with the previous mailto handler to undo. */
         $('#form').addEventListener('submit', e => {
-            e.preventDefault(); if (!Object.keys(R).map(chk).every(Boolean)) { $('#form [aria-invalid=true]').focus(); return }
-            location.href = `mailto:${EMAIL}?subject=${encodeURIComponent('Message from ' + $('#fn').value)}&body=${encodeURIComponent($('#fm').value + '\n\n' + $('#fn').value + ' (' + $('#fe').value + ')')}`; toast('Opening your email app')
+            e.preventDefault();
+            if (!Object.keys(R).map(chk).every(Boolean)) {
+                $('#form [aria-invalid=true]').focus();
+                return;
+            }
+
+            const subject = 'Message from ' + $('#fn').value;
+            const body = $('#fm').value + '\n\nFrom: ' + $('#fn').value + '\nEmail: ' + $('#fe').value;
+            const gmailUrl = 'https://mail.google.com/mail/?view=cm&fs=1'
+                + '&to=' + encodeURIComponent(EMAIL)
+                + '&su=' + encodeURIComponent(subject)
+                + '&body=' + encodeURIComponent(body);
+
+            window.open(gmailUrl, '_blank');
+            toast('Opening Gmail');
         });
+        /* End Gmail Compose handler. */
         let lm = null; addEventListener('pointermove', e => { if (reduce) return; const m = e.target.closest && e.target.closest('.mag'); if (lm && lm !== m) { lm.style.transform = ''; lm = null } if (m) { const r = m.getBoundingClientRect(); m.style.transform = `translate(${(e.clientX - r.left - r.width / 2) * .3}px,${(e.clientY - r.top - r.height / 2) * .4}px)`; lm = m } });
 
         /* ===== 3D temple: modelled on Nyatapola (Bhaktapur) with a stepped plinth, guardian pairs,
