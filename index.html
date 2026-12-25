@@ -2140,13 +2140,25 @@
             border-color: var(--bone);
         }
 
-        /* Pagoda readability on warm dusk sky */
+        /* Pagoda readability on crisp daytime blue sky with clouds */
         .lh .mono,
         .lh h3,
-        .lh .meaning {
-            color: #1F150C;
-            text-shadow: 0 1px 18px rgba(225, 220, 201, .95), 0 0 6px rgba(225, 220, 201, .92);
+        .lh .meaning,
+        #path .hint {
+            color: #142235;
+            text-shadow: 0 1px 16px rgba(235, 244, 255, .96), 0 0 8px rgba(255, 255, 255, .92);
         }
+        /* Keep dark "04 · Pagoda" top pill badge text crisp light ivory with no blurry halo */
+        #path .ptop .mono {
+            color: #F6EFE2;
+            text-shadow: none;
+        }
+        #scnGui { position: absolute; right: 18px; top: 82px; z-index: 25; font: 11px/1.35 ui-monospace, SFMono-Regular, Menlo, monospace; color: #f6efe2; background: rgba(20, 26, 36, .76); backdrop-filter: blur(8px); border: 1px solid rgba(255, 255, 255, .18); border-radius: 10px; padding: 8px 11px; min-width: 175px; }
+        #scnGui summary { cursor: pointer; list-style: none; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; font-size: 10px; opacity: .92; user-select: none; }
+        #scnGui summary::-webkit-details-marker { display: none; }
+        #scnGui .row { margin-top: 8px; display: flex; flex-direction: column; gap: 3px; }
+        #scnGui label { display: flex; justify-content: space-between; font-size: 10px; opacity: .86; }
+        #scnGui input[type=range] { width: 100%; accent-color: #d9a73a; cursor: pointer; }
 
         .vc.a {
             background: var(--obsidian);
@@ -2979,7 +2991,11 @@
         <section class="pinsec path s-gold" id="path" data-name="Pagoda" data-story="Climbing the project tiers">
             <div class="pin" data-n="5" style="--n:5;--l:105svh">
                 <div class="stick sky">
-                    <div id="pgl"><svg class="fb" viewBox="0 0 120 150" aria-hidden="true"
+                    <div id="pgl"><details id="scnGui"><summary>Scene Controls ▾</summary>
+<div class="row"><label><span>Wind Speed</span><span id="vWind">1.0×</span></label><input id="cWind" type="range" min="0" max="2.5" step="0.1" value="1"></div>
+<div class="row"><label><span>Foliage Density</span><span id="vDens">100%</span></label><input id="cDens" type="range" min="0.25" max="1" step="0.05" value="1"></div>
+<div class="row"><label><span>Sun Angle</span><span id="vSun">52°</span></label><input id="cSun" type="range" min="15" max="85" step="1" value="52"></div>
+</details><svg class="fb" viewBox="0 0 120 150" aria-hidden="true"
                             style="width:30%;left:35%;right:auto">
                             <g fill="#1F150C">
                                 <polygon points="4,146 116,146 108,130 12,130" />
@@ -3238,8 +3254,7 @@
         /* End Gmail Compose handler. */
         let lm = null; addEventListener('pointermove', e => { if (reduce) return; const m = e.target.closest && e.target.closest('.mag'); if (lm && lm !== m) { lm.style.transform = ''; lm = null } if (m) { const r = m.getBoundingClientRect(); m.style.transform = `translate(${(e.clientX - r.left - r.width / 2) * .3}px,${(e.clientY - r.top - r.height / 2) * .4}px)`; lm = m } });
 
-        /* ===== 3D temple: modelled on Nyatapola (Bhaktapur) with a stepped plinth, guardian pairs,
-           pillared ground floor, five tiers of deep eaves on struts, and a gilded finial ===== */
+        /* ===== 3D temple: original Nyatapola fallback (kept intact) ===== */
         function buildTemple(T, ground) {
             const g = new T.Group(), M = (c, o) => new T.MeshStandardMaterial(Object.assign({ color: c, roughness: .75 }, o || {}));
             const brick = M(0xb9432a), brick2 = M(0x9b3822), wood = M(0x6b3320), dark = M(0x24110b), gold = M(0xffc247, { metalness: .5, roughness: .35, emissive: 0x3a2400 }), roof = M(0x8f2f1c, { roughness: .6 }), stone = M(0xe0d0b0, { roughness: .9 });
@@ -3279,40 +3294,400 @@
             add(new T.ConeGeometry(.15, 1, 10), gold, 0, ty + 1.9, 0); add(new T.SphereGeometry(.1, 8, 6), gold, 0, ty + 2.5, 0);
             return g
         }
-        /* ===== STL temple (your Durbar Square pagoda) + realistic Durbar Square ===== */
+
+        /* ===== Enhanced original STL temple + Durbar Square ===== */
         const modelP = (async () => { try { const bin = Uint8Array.from(atob(MODEL_B64), c => c.charCodeAt(0)); return await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() } catch (e) { return null } })();
-        /* ---- procedural textures (canvas) ---- */
+        /* ---- procedural PBR textures (albedo + Sobel normal + roughness) ---- */
         const rng = s => () => (s = (s * 16807) % 2147483647) / 2147483647, hs = (a, b) => ((a * 73856093) ^ (b * 19349663)) >>> 0;
         const CV = {}, CVD = {
             pave: [1024, 1024, (x, w, h) => {
-                const U = w / 8, pal = ['#b5683d', '#a85a33', '#c4753f', '#9c5230', '#b86d44', '#c98550', '#a3603a', '#8f5636']; x.fillStyle = '#6a4a33'; x.fillRect(0, 0, w, h);
+                const U = w / 8, pal = ['#b5683d', '#a85a33', '#c4753f', '#9c5230', '#b86d44', '#c98550', '#a3603a', '#8f5636']; x.fillStyle = '#5c3f2b'; x.fillRect(0, 0, w, h);
                 const br = (ox, oy, bw, bh, o) => {
                     const X0 = ox * U, Y0 = oy * U, pw = bw * U, ph = bh * U, c = pal[hs((((ox % 8) + 8) % 8) * 3 + o, (((oy % 8) + 8) % 8) * 5 + o * 7) % pal.length];
-                    for (const dx of [-w, 0, w]) for (const dy of [-h, 0, h]) { const X = X0 + dx, Y = Y0 + dy; if (X >= w || Y >= h || X + pw <= 0 || Y + ph <= 0) continue; x.fillStyle = c; x.fillRect(X + 3, Y + 3, pw - 6, ph - 6); const g = x.createLinearGradient(X, Y, X + pw, Y + ph); g.addColorStop(0, 'rgba(255,255,255,.13)'); g.addColorStop(1, 'rgba(0,0,0,.2)'); x.fillStyle = g; x.fillRect(X + 3, Y + 3, pw - 6, ph - 6) }
+                    for (const dx of [-w, 0, w]) for (const dy of [-h, 0, h]) { const X = X0 + dx, Y = Y0 + dy; if (X >= w || Y >= h || X + pw <= 0 || Y + ph <= 0) continue; x.fillStyle = c; x.fillRect(X + 3, Y + 3, pw - 6, ph - 6); const g = x.createLinearGradient(X, Y, X + pw, Y + ph); g.addColorStop(0, 'rgba(255,255,255,.15)'); g.addColorStop(1, 'rgba(0,0,0,.22)'); x.fillStyle = g; x.fillRect(X + 3, Y + 3, pw - 6, ph - 6) }
                 };
                 for (let a = -10; a < 10; a++)for (let b = -10; b < 10; b++) { const ox = a + 2 * b, oy = a - 2 * b; br(ox, oy, 2, 1, 0); br(ox + 2, oy - 1, 1, 2, 1) }
                 const R = rng(11); for (let i = 0; i < 16000; i++) { x.fillStyle = R() < .5 ? 'rgba(0,0,0,.08)' : 'rgba(255,230,190,.07)'; x.fillRect(R() * w, R() * h, 2, 2) }
             }],
             brick: [512, 512, (x, w, h) => {
-                const pal = ['#b34a2e', '#a24127', '#bd5a3a', '#9a3b24', '#c46a45', '#a8482b'], R = rng(5); x.fillStyle = '#cdbb9f'; x.fillRect(0, 0, w, h);
-                for (let r = 0; r < 8; r++)for (let c = -1; c < 5; c++) { const X = c * 128 + (r % 2 ? 64 : 0), Y = r * 64; x.fillStyle = pal[hs(r, ((c % 4) + 4) % 4) % pal.length]; x.fillRect(X + 3, Y + 3, 122, 58); const g = x.createLinearGradient(0, Y, 0, Y + 64); g.addColorStop(0, 'rgba(255,255,255,.12)'); g.addColorStop(1, 'rgba(0,0,0,.2)'); x.fillStyle = g; x.fillRect(X + 3, Y + 3, 122, 58) }
-                for (let i = 0; i < 5000; i++) { x.fillStyle = R() < .5 ? 'rgba(0,0,0,.07)' : 'rgba(255,240,220,.06)'; x.fillRect(R() * w, R() * h, 2, 2) }
+                const pal = ['#b34a2e', '#a24127', '#bd5a3a', '#9a3b24', '#c46a45', '#a8482b'], R = rng(5); x.fillStyle = '#c8b496'; x.fillRect(0, 0, w, h);
+                for (let r = 0; r < 8; r++)for (let c = -1; c < 5; c++) { const X = c * 128 + (r % 2 ? 64 : 0), Y = r * 64; x.fillStyle = pal[hs(r, ((c % 4) + 4) % 4) % pal.length]; x.fillRect(X + 3, Y + 3, 122, 58); const g = x.createLinearGradient(0, Y, 0, Y + 64); g.addColorStop(0, 'rgba(255,255,255,.14)'); g.addColorStop(1, 'rgba(0,0,0,.22)'); x.fillStyle = g; x.fillRect(X + 3, Y + 3, 122, 58) }
+                for (let i = 0; i < 5500; i++) { x.fillStyle = R() < .5 ? 'rgba(0,0,0,.08)' : 'rgba(255,240,220,.07)'; x.fillRect(R() * w, R() * h, 2, 2) }
             }],
-            tile: [256, 256, (x, w, h) => { x.fillStyle = '#777'; x.fillRect(0, 0, w, h); for (let r = 0; r < 8; r++)for (let c = 0; c < 16; c++) { const X = c * 16, Y = r * 32, v = 175 + ((c * 13 + r * 29) % 7) * 7, g = x.createLinearGradient(X, 0, X + 16, 0); g.addColorStop(0, `rgb(${v - 60},${v - 60},${v - 60})`); g.addColorStop(.35, `rgb(${v},${v},${v})`); g.addColorStop(.7, `rgb(${v - 12},${v - 12},${v - 12})`); g.addColorStop(1, `rgb(${v - 70},${v - 70},${v - 70})`); x.fillStyle = g; x.fillRect(X, Y, 16, 32); x.fillStyle = 'rgba(0,0,0,.4)'; x.fillRect(X, Y + 28, 16, 4); x.fillStyle = 'rgba(255,255,255,.14)'; x.fillRect(X, Y, 16, 2) } }],
-            stone: [256, 256, (x, w, h) => { const R = rng(21); x.fillStyle = '#b4a994'; x.fillRect(0, 0, w, h); for (let i = 0; i < 900; i++) { const v = 150 + R() * 70 | 0; x.fillStyle = `rgba(${v},${v - 8},${v - 20},.35)`; x.beginPath(); x.arc(R() * w, R() * h, R() * 7 + 1, 0, 7); x.fill() } x.strokeStyle = 'rgba(60,50,40,.25)'; for (let i = 0; i < 7; i++) { x.beginPath(); x.moveTo(0, i * 40 + 10); x.lineTo(w, i * 40 + 10); x.stroke() } }],
-            wood: [256, 256, (x, w, h) => { const R = rng(31); x.fillStyle = '#4a2c1b'; x.fillRect(0, 0, w, h); for (let i = 0; i < 160; i++) { x.fillStyle = `rgba(${R() < .5 ? 20 : 120},${R() < .5 ? 10 : 70},${R() < .5 ? 5 : 40},.18)`; x.fillRect(R() * w, 0, 1 + R() * 2, h) } }],
+            tile: [256, 256, (x, w, h) => {
+                x.fillStyle = '#606060'; x.fillRect(0, 0, w, h);
+                for (let r = 0; r < 8; r++)for (let c = 0; c < 16; c++) {
+                    const X = c * 16, Y = r * 32, v = 172 + ((c * 13 + r * 29) % 7) * 8;
+                    const g = x.createLinearGradient(X, 0, X + 16, 0);
+                    g.addColorStop(0, `rgb(${v - 68},${v - 68},${v - 68})`); g.addColorStop(.32, `rgb(${v},${v},${v})`);
+                    g.addColorStop(.68, `rgb(${v - 14},${v - 14},${v - 14})`); g.addColorStop(1, `rgb(${v - 76},${v - 76},${v - 76})`);
+                    x.fillStyle = g; x.fillRect(X, Y, 16, 32);
+                    x.fillStyle = 'rgba(0,0,0,.46)'; x.fillRect(X, Y + 27, 16, 5);
+                    x.fillStyle = 'rgba(255,255,255,.18)'; x.fillRect(X, Y, 16, 2);
+                }
+            }],
+            stone: [256, 256, (x, w, h) => {
+                const R = rng(21); x.fillStyle = '#b4a994'; x.fillRect(0, 0, w, h);
+                for (let i = 0; i < 1100; i++) { const v = 142 + R() * 82 | 0; x.fillStyle = `rgba(${v},${v - 8},${v - 20},.34)`; x.beginPath(); x.arc(R() * w, R() * h, R() * 7 + 1, 0, 7); x.fill() }
+                x.strokeStyle = 'rgba(55,44,34,.34)'; x.lineWidth = 2;
+                for (let i = 0; i < 6; i++) { x.beginPath(); x.moveTo(0, i * 42 + 10); x.lineTo(w, i * 42 + 10); x.stroke(); const off = (i % 2) * 32; for (let j = 0; j < 4; j++) { x.beginPath(); x.moveTo(j * 64 + off, i * 42 + 10); x.lineTo(j * 64 + off, (i + 1) * 42 + 10); x.stroke() } }
+            }],
+            wood: [256, 256, (x, w, h) => {
+                const R = rng(31); x.fillStyle = '#4a2c1b'; x.fillRect(0, 0, w, h);
+                for (let i = 0; i < 220; i++) { x.fillStyle = `rgba(${R() < .5 ? 18 : 132},${R() < .5 ? 9 : 78},${R() < .5 ? 4 : 42},.2)`; x.fillRect(R() * w, 0, 1 + R() * 2.5, h) }
+                for (let k = 0; k < 5; k++) { x.fillStyle = 'rgba(20,10,5,.25)'; x.beginPath(); x.ellipse(R() * w, R() * h, 4 + R() * 5, 14 + R() * 18, 0, 0, 7); x.fill() }
+            }],
             lat: [128, 128, (x, w, h) => { x.fillStyle = '#1d100a'; x.fillRect(0, 0, w, h); x.strokeStyle = '#6b4326'; x.lineWidth = 5; for (let i = -4; i < 12; i++) { x.beginPath(); x.moveTo(i * 16, 0); x.lineTo(i * 16 + 128, 128); x.stroke(); x.beginPath(); x.moveTo(i * 16 + 128, 0); x.lineTo(i * 16, 128); x.stroke() } x.strokeStyle = '#8a5a34'; x.lineWidth = 7; x.strokeRect(3, 3, w - 6, h - 6) }],
             cloud: [512, 256, (x, w, h) => { const R = rng(41); for (let j = 0; j < 46; j++) { const px = 70 + R() * 370, py = 100 + (R() - .5) * 70, r = 26 + R() * 52, g = x.createRadialGradient(px, py - r * .2, r * .1, px, py, r); g.addColorStop(0, 'rgba(255,255,255,.95)'); g.addColorStop(.6, 'rgba(248,251,255,.6)'); g.addColorStop(1, 'rgba(240,246,255,0)'); x.fillStyle = g; x.beginPath(); x.arc(px, py, r, 0, 7); x.fill() } }],
+            aoDisc: [128, 128, (x, w, h) => {
+                const g = x.createRadialGradient(w / 2, h / 2, w * .08, w / 2, h / 2, w * .5);
+                g.addColorStop(0, 'rgba(18,10,6,.56)'); g.addColorStop(.55, 'rgba(18,10,6,.24)'); g.addColorStop(1, 'rgba(18,10,6,0)');
+                x.fillStyle = g; x.fillRect(0, 0, w, h);
+            }],
+            aoRect: [128, 128, (x, w, h) => {
+                x.clearRect(0, 0, w, h);
+                const g = x.createRadialGradient(w / 2, h / 2, w * .12, w / 2, h / 2, w * .52);
+                g.addColorStop(0, 'rgba(16,9,5,.58)'); g.addColorStop(.62, 'rgba(16,9,5,.28)'); g.addColorStop(1, 'rgba(16,9,5,0)');
+                x.fillStyle = g; x.fillRect(0, 0, w, h);
+            }],
+            mist: [256, 256, (x, w, h) => {
+                const g = x.createRadialGradient(w / 2, h / 2, w * .05, w / 2, h / 2, w * .5);
+                g.addColorStop(0, 'rgba(242,232,212,.45)'); g.addColorStop(.5, 'rgba(235,222,198,.18)'); g.addColorStop(1, 'rgba(230,218,195,0)');
+                x.fillStyle = g; x.fillRect(0, 0, w, h);
+            }],
+            bark: [512, 512, (x, w, h) => {
+                const R = rng(307);
+                x.fillStyle = '#4c3a2b'; x.fillRect(0, 0, w, h);
+                // Deep longitudinal bark ridges and dark crevices
+                for (let i = 0; i < 420; i++) {
+                    const bx = R() * w, bw = 2 + R() * 14, bh = 30 + R() * 140, by = R() * h;
+                    const dark = R() < .52;
+                    x.fillStyle = dark ? `rgba(26,18,12,${.28 + R() * .38})` : `rgba(${104 + R() * 34 | 0},${84 + R() * 26 | 0},${64 + R() * 20 | 0},${.22 + R() * .26})`;
+                    x.beginPath(); x.ellipse(bx, by, bw * .5, bh * .5, (R() - .5) * .08, 0, 7); x.fill();
+                }
+                // Subtle horizontal bark cracks
+                x.strokeStyle = 'rgba(20,14,10,.35)'; x.lineWidth = 1.5;
+                for (let i = 0; i < 65; i++) {
+                    const y = R() * h, xx = R() * w, len = 18 + R() * 54;
+                    x.beginPath(); x.moveTo(xx, y); x.lineTo(xx + len, y + (R() - .5) * 6); x.stroke();
+                }
+                // Mossy green patches blended into crevices (heavier near bottom of UV)
+                for (let i = 0; i < 190; i++) {
+                    const my = R() * h, mx = R() * w, bias = my > h * .55 ? 1.45 : .7;
+                    const mr = (6 + R() * 24) * bias;
+                    const mg = x.createRadialGradient(mx, my, mr * .1, mx, my, mr);
+                    mg.addColorStop(0, `rgba(${56 + R() * 28 | 0},${88 + R() * 38 | 0},${36 + R() * 20 | 0},.42)`);
+                    mg.addColorStop(1, 'rgba(52,82,34,0)');
+                    x.fillStyle = mg; x.beginPath(); x.arc(mx, my, mr, 0, 7); x.fill();
+                }
+            }],
+            leafSpray: [512, 512, (x, w, h) => {
+                x.clearRect(0, 0, w, h);
+                const R = rng(421);
+                const drawSerratedLeaf = (cx, cy, ang, sc, cBase, cTip) => {
+                    x.save(); x.translate(cx, cy); x.rotate(ang); x.scale(sc, sc);
+                    const g = x.createLinearGradient(0, 0, 0, -96);
+                    g.addColorStop(0, cBase); g.addColorStop(.65, cTip); g.addColorStop(1, cTip);
+                    x.fillStyle = g;
+                    x.beginPath();
+                    x.moveTo(0, 0);
+                    // Serrated left margin
+                    const ptsL = [[-14, -12], [-22, -22], [-18, -32], [-26, -42], [-19, -54], [-22, -64], [-12, -76], [-6, -86], [0, -104]];
+                    ptsL.forEach(([px, py]) => x.lineTo(px, py));
+                    // Serrated right margin
+                    const ptsR = [[6, -86], [12, -76], [22, -64], [19, -54], [26, -42], [18, -32], [22, -22], [14, -12], [0, 0]];
+                    ptsR.forEach(([px, py]) => x.lineTo(px, py));
+                    x.closePath(); x.fill();
+                    // Sharp midrib & lateral veins
+                    x.strokeStyle = 'rgba(190,224,118,.58)'; x.lineWidth = 2.0;
+                    x.beginPath(); x.moveTo(0, 0); x.lineTo(0, -88); x.stroke();
+                    x.lineWidth = 1.1;
+                    for (let v = 1; v <= 5; v++) {
+                        const yy = -v * 14;
+                        x.beginPath(); x.moveTo(0, yy); x.lineTo(-14 + v * .8, yy - 9); x.stroke();
+                        x.beginPath(); x.moveTo(0, yy); x.lineTo(14 - v * .8, yy - 9); x.stroke();
+                    }
+                    x.restore();
+                };
+                // Branching woody twig stems
+                x.strokeStyle = '#4f3822'; x.lineWidth = 7; x.lineCap = 'round';
+                x.beginPath(); x.moveTo(256, 488); x.quadraticCurveTo(246, 330, 260, 148); x.stroke();
+                x.lineWidth = 4;
+                x.beginPath(); x.moveTo(252, 370); x.quadraticCurveTo(188, 322, 128, 286); x.stroke();
+                x.beginPath(); x.moveTo(254, 345); x.quadraticCurveTo(324, 298, 386, 264); x.stroke();
+                x.beginPath(); x.moveTo(256, 255); x.quadraticCurveTo(192, 212, 142, 178); x.stroke();
+                x.beginPath(); x.moveTo(258, 240); x.quadraticCurveTo(326, 202, 374, 168); x.stroke();
+                const palettes = [
+                    ['#204816', '#3d7a26'],
+                    ['#28551a', '#4e8f2f'],
+                    ['#316220', '#63a638'],
+                    ['#3a6c22', '#7bb842'],
+                    ['#4a7322', '#9ab83d'] // subtle warm sunlit lime/yellow-green accent
+                ];
+                const cluster = [
+                    [254, 412, -1.18, 1.05], [254, 404, 1.15, 1.02],
+                    [210, 346, -1.42, .88], [164, 310, -1.05, .94], [128, 286, -0.78, .86],
+                    [304, 322, 1.38, .90], [352, 288, 1.02, .92], [386, 264, 0.72, .84],
+                    [248, 312, -0.92, 1.08], [262, 304, 0.96, 1.06],
+                    [202, 232, -1.25, .92], [156, 198, -0.85, .96], [142, 178, -0.58, .82],
+                    [312, 218, 1.22, .90], [356, 188, 0.88, .94], [374, 168, 0.56, .82],
+                    [252, 202, -0.68, 1.02], [264, 196, 0.70, 1.0],
+                    [254, 152, -0.42, .95], [264, 148, 0.44, .92],
+                    [258, 128, 0.0, .94]
+                ];
+                cluster.forEach(([lx, ly, la, ls], i) => {
+                    const pal = palettes[(i + (R() * 2 | 0)) % palettes.length];
+                    drawSerratedLeaf(lx, ly, la + (R() - .5) * .16, ls * (.92 + R() * .16), pal[0], pal[1]);
+                });
+            }],
             sky: [2048, 1024, (x, w, h) => {
-                const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#1F150C'); g.addColorStop(.3, '#412D15'); g.addColorStop(.45, '#9A8A70'); g.addColorStop(.52, '#E1DCC9'); g.addColorStop(1, '#E1DCC9'); x.fillStyle = g; x.fillRect(0, 0, w, h); const R = rng(7);
-                for (let k = 0; k < 22; k++) {
-                    const cx = R() * w, cy = 270 + R() * 210, sz = (36 + R() * 70) * (1 + (cy - 270) / 380); for (let j = 0; j < 16; j++) { const px = cx + (R() - .5) * sz * 3.4, py = cy + (R() - .5) * sz * .7, r = sz * (.3 + R() * .5), rg = x.createRadialGradient(px, py - r * .25, r * .1, px, py, r); rg.addColorStop(0, 'rgba(255,255,255,.96)'); rg.addColorStop(.55, 'rgba(250,252,255,.75)'); rg.addColorStop(.85, 'rgba(225,233,246,.35)'); rg.addColorStop(1, 'rgba(220,230,245,0)'); x.fillStyle = rg; x.beginPath(); x.arc(px, py, r, 0, 7); x.fill() }
-                    x.fillStyle = 'rgba(150,170,200,.04)'; x.beginPath(); x.ellipse(cx, cy + sz * .4, sz * 1.8, sz * .22, 0, 0, 7); x.fill()
+                const g = x.createLinearGradient(0, 0, 0, h);
+                g.addColorStop(0, '#174b8c');
+                g.addColorStop(.18, '#2b6cb5');
+                g.addColorStop(.34, '#5a9ce0');
+                g.addColorStop(.45, '#9ec8f0');
+                g.addColorStop(.52, '#dbeaf7');
+                g.addColorStop(1, '#dbeaf7');
+                x.fillStyle = g; x.fillRect(0, 0, w, h);
+                // Soft sunlit glow band toward the key sun direction
+                const sg = x.createRadialGradient(w * .72, h * .34, 12, w * .72, h * .34, 340);
+                sg.addColorStop(0, 'rgba(255,250,235,.55)');
+                sg.addColorStop(.45, 'rgba(235,244,255,.2)');
+                sg.addColorStop(1, 'rgba(220,236,255,0)');
+                x.fillStyle = sg; x.fillRect(0, 0, w, h);
+                const R = rng(19);
+                for (let k = 0; k < 28; k++) {
+                    const cx = R() * w, cy = 225 + R() * 235, sz = (34 + R() * 68) * (1 + (cy - 225) / 420);
+                    // soft blue-grey cloud belly
+                    for (let j = 0; j < 10; j++) {
+                        const px = cx + (R() - .5) * sz * 3.1, py = cy + sz * .18 + R() * sz * .25, r = sz * (.28 + R() * .42);
+                        const bg = x.createRadialGradient(px, py, r * .1, px, py, r);
+                        bg.addColorStop(0, 'rgba(195,212,232,.48)');
+                        bg.addColorStop(1, 'rgba(195,212,232,0)');
+                        x.fillStyle = bg; x.beginPath(); x.arc(px, py, r, 0, 7); x.fill();
+                    }
+                    // crisp sunlit white cumulus puffs
+                    for (let j = 0; j < 18; j++) {
+                        const px = cx + (R() - .5) * sz * 3.2, py = cy + (R() - .55) * sz * .68, r = sz * (.28 + R() * .5);
+                        const rg = x.createRadialGradient(px, py - r * .22, r * .08, px, py, r);
+                        rg.addColorStop(0, 'rgba(255,255,255,.98)');
+                        rg.addColorStop(.55, 'rgba(248,252,255,.82)');
+                        rg.addColorStop(.86, 'rgba(224,236,250,.38)');
+                        rg.addColorStop(1, 'rgba(220,234,250,0)');
+                        x.fillStyle = rg; x.beginPath(); x.arc(px, py, r, 0, 7); x.fill();
+                    }
                 }
             }]
         };
-        const TX = (T, n, rx, ry) => { if (!CV[n]) { const d = CVD[n], c = document.createElement('canvas'); c.width = d[0]; c.height = d[1]; d[2](c.getContext('2d'), d[0], d[1]); CV[n] = c } const t = new T.CanvasTexture(CV[n]); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(rx || 1, ry || 1); t.anisotropy = 8; return t };
-        /* ---- your STL pagoda: tiled roofs, brick base, slate top roof, gilded gajur and bells ---- */
+        const getCV = n => { if (!CV[n]) { const d = CVD[n], c = document.createElement('canvas'); c.width = d[0]; c.height = d[1]; d[2](c.getContext('2d'), d[0], d[1]); CV[n] = c } return CV[n] };
+        const PBR_CACHE = {};
+        const buildNormalCanvas = (src, strength) => {
+            const w = src.width, h = src.height, sc = document.createElement('canvas'); sc.width = w; sc.height = h;
+            const sctx = src.getContext('2d'), data = sctx.getImageData(0, 0, w, h).data;
+            const octx = sc.getContext('2d'), out = octx.createImageData(w, h), od = out.data;
+            const lum = (px, py) => { const xx = (px + w) % w, yy = (py + h) % h, idx = (yy * w + xx) * 4; return (data[idx] * .299 + data[idx + 1] * .587 + data[idx + 2] * .114) / 255 };
+            for (let y = 0; y < h; y++) {
+                for (let x = 0; x < w; x++) {
+                    const dx = (lum(x + 1, y) - lum(x - 1, y)) * strength;
+                    const dy = (lum(x, y + 1) - lum(x, y - 1)) * strength;
+                    const nx = -dx, ny = -dy, nz = 1, L = Math.hypot(nx, ny, nz) || 1;
+                    const i = (y * w + x) * 4;
+                    od[i] = ((nx / L) * .5 + .5) * 255 | 0;
+                    od[i + 1] = ((ny / L) * .5 + .5) * 255 | 0;
+                    od[i + 2] = ((nz / L) * .5 + .5) * 255 | 0;
+                    od[i + 3] = 255;
+                }
+            }
+            octx.putImageData(out, 0, 0); return sc;
+        };
+        const buildRoughCanvas = (src, lo, hi) => {
+            const w = src.width, h = src.height, sc = document.createElement('canvas'); sc.width = w; sc.height = h;
+            const sctx = src.getContext('2d'), data = sctx.getImageData(0, 0, w, h).data;
+            const octx = sc.getContext('2d'), out = octx.createImageData(w, h), od = out.data;
+            for (let i = 0; i < data.length; i += 4) {
+                const l = (data[i] * .299 + data[i + 1] * .587 + data[i + 2] * .114) / 255;
+                const r = Math.min(255, Math.max(0, Math.round((lo + (1 - l) * (hi - lo)) * 255)));
+                od[i] = od[i + 1] = od[i + 2] = r; od[i + 3] = 255;
+            }
+            octx.putImageData(out, 0, 0); return sc;
+        };
+        const TX = (T, n, rx, ry) => { const c = getCV(n), t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(rx || 1, ry || 1); t.anisotropy = 8; return t };
+        const TXPBR = (T, n, rx, ry, str, rLo, rHi) => {
+            const ck = `${n}_${str}_${rLo}_${rHi}`;
+            if (!PBR_CACHE[ck]) {
+                const src = getCV(n);
+                PBR_CACHE[ck] = { nrm: buildNormalCanvas(src, str || 2.4), rgh: buildRoughCanvas(src, rLo ?? .55, rHi ?? .95) };
+            }
+            const prep = c => { const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(rx || 1, ry || 1); t.anisotropy = 8; return t };
+            return { map: TX(T, n, rx, ry), normalMap: prep(PBR_CACHE[ck].nrm), roughnessMap: prep(PBR_CACHE[ck].rgh) };
+        };
+
+        /* ---- Fast deterministic 3D value noise for organic branch curvature & physical bark displacement ---- */
+        const hash3 = (x, y, z) => { let n = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453123; return n - Math.floor(n) };
+        const noise3 = (x, y, z) => {
+            const ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z);
+            const fx = x - ix, fy = y - iy, fz = z - iz;
+            const ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy), uz = fz * fz * (3 - 2 * fz);
+            const l = (a, b, t) => a + (b - a) * t;
+            return l(
+                l(l(hash3(ix, iy, iz), hash3(ix + 1, iy, iz), ux), l(hash3(ix, iy + 1, iz), hash3(ix + 1, iy + 1, iz), ux), uy),
+                l(l(hash3(ix, iy, iz + 1), hash3(ix + 1, iy, iz + 1), ux), l(hash3(ix, iy + 1, iz + 1), hash3(ix + 1, iy + 1, iz + 1), ux), uy),
+                uz
+            ) * 2 - 1;
+        };
+
+        /* ---- Recursive 4-level procedural tree: root flare, tapered CatmullRom branches, bark displacement, instanced leaf cards ---- */
+        function buildProceduralTree(T, seed, barkMat, leafMeshData, flowerMeshData, ox, oz, scaleMul) {
+            const R = rng(seed);
+            const sc = scaleMul || 1.0;
+            const pos = [], nrm = [], uv = [], col = [];
+            const tips = [];
+
+            const addTaperedTube = (pts, r0, r1, tubSeg, radSeg, isRootOrTrunk) => {
+                const curve = new T.CatmullRomCurve3(pts);
+                const frames = curve.computeFrenetFrames(tubSeg, false);
+                const baseIdx = pos.length / 3;
+                const v = new T.Vector3(), n = new T.Vector3();
+                const tmpR = [], ringStarts = [];
+                for (let i = 0; i <= tubSeg; i++) {
+                    const t = i / tubSeg;
+                    const P = curve.getPointAt(t);
+                    const N = frames.normals[i], B = frames.binormals[i];
+                    // Smooth taper + organic trunk root flare near ground
+                    let r = r0 + (r1 - r0) * Math.pow(t, .85);
+                    if (isRootOrTrunk && t < .22) r *= 1.0 + Math.pow(1 - t / .22, 2.2) * .72;
+                    ringStarts.push(pos.length / 3);
+                    for (let j = 0; j <= radSeg; j++) {
+                        const th = (j / radSeg) * Math.PI * 2;
+                        const cn = Math.cos(th), sn = Math.sin(th);
+                        n.set(
+                            N.x * cn + B.x * sn,
+                            N.y * cn + B.y * sn,
+                            N.z * cn + B.z * sn
+                        ).normalize();
+                        // Physical bark ridge & groove displacement along normal via 3D noise
+                        const disp = noise3((P.x + n.x * r) * 1.9, (P.y + n.y * r) * 1.15, (P.z + n.z * r) * 1.9) * r * (isRootOrTrunk ? .14 : .08);
+                        const flute = isRootOrTrunk && t < .28 ? Math.sin(th * 5 + P.y * .8) * r * .11 * (1 - t / .28) : 0;
+                        const rr = Math.max(.025, r + disp + flute);
+                        v.set(P.x + n.x * rr, P.y + n.y * rr, P.z + n.z * rr);
+                        pos.push(v.x, v.y, v.z);
+                        nrm.push(n.x, n.y, n.z);
+                        uv.push((j / radSeg) * 2.0, t * (curve.getLength() * .45));
+                        // Vertex AO + mossy base blend
+                        const ao = .68 + .32 * Math.min(1, t + .28);
+                        const moss = isRootOrTrunk ? Math.max(0, 1 - t * 3.2) * .22 : 0;
+                        col.push(ao * (1 - moss * .45), ao * (1 + moss * .35), ao * (1 - moss * .55));
+                    }
+                }
+                const idx = [];
+                for (let i = 0; i < tubSeg; i++) {
+                    for (let j = 0; j < radSeg; j++) {
+                        const a = ringStarts[i] + j, b = ringStarts[i + 1] + j;
+                        const c = ringStarts[i + 1] + j + 1, d = ringStarts[i] + j + 1;
+                        idx.push(a - baseIdx, b - baseIdx, d - baseIdx, b - baseIdx, c - baseIdx, d - baseIdx);
+                    }
+                }
+                return { idx, baseIdx };
+            };
+
+            const allIdx = [];
+            const pushTube = (pts, r0, r1, ts, rs, isRoot) => {
+                const res = addTaperedTube(pts, r0, r1, ts, rs, isRoot);
+                for (let i = 0; i < res.idx.length; i++) allIdx.push(res.idx[i] + res.baseIdx);
+            };
+
+            // 5 spreading buttress roots gripping the brick courtyard
+            for (let k = 0; k < 5; k++) {
+                const ang = (k / 5) * Math.PI * 2 + (R() - .5) * .4;
+                const rLen = (1.5 + R() * .9) * sc;
+                pushTube([
+                    new T.Vector3(ox + Math.cos(ang) * .22 * sc, 1.35 * sc, oz + Math.sin(ang) * .22 * sc),
+                    new T.Vector3(ox + Math.cos(ang) * rLen * .58, .38 * sc, oz + Math.sin(ang) * rLen * .58),
+                    new T.Vector3(ox + Math.cos(ang) * rLen, -.08, oz + Math.sin(ang) * rLen)
+                ], .34 * sc, .08 * sc, 6, 6, true);
+            }
+
+            // Recursive branching system (4 levels deep)
+            const grow = (origin, dir, len, r0, depth) => {
+                const pts = [origin.clone()];
+                const steps = depth === 0 ? 5 : 4;
+                const cur = origin.clone();
+                const d = dir.clone().normalize();
+                for (let s = 1; s <= steps; s++) {
+                    const n1 = noise3(cur.x * .42 + seed, cur.y * .42, cur.z * .42);
+                    const n2 = noise3(cur.z * .42, cur.x * .42 + seed, cur.y * .42);
+                    d.x += n1 * (depth === 0 ? .16 : .28);
+                    d.z += n2 * (depth === 0 ? .16 : .28);
+                    d.y += depth === 0 ? .18 : (.06 - depth * .02);
+                    d.normalize();
+                    cur.addScaledVector(d, len / steps);
+                    pts.push(cur.clone());
+                }
+                const r1 = r0 * (depth === 0 ? .66 : .52);
+                const tubSeg = depth === 0 ? 14 : depth === 1 ? 8 : 5;
+                const radSeg = depth === 0 ? 9 : depth === 1 ? 7 : 5;
+                pushTube(pts, r0, r1, tubSeg, radSeg, depth === 0);
+
+                if (depth >= 3) {
+                    tips.push({ p: cur.clone(), d: d.clone() });
+                    return;
+                }
+                const nKids = depth === 0 ? 4 : depth === 1 ? 3 : 2;
+                for (let k = 0; k < nKids; k++) {
+                    const az = (k / nKids) * Math.PI * 2 + R() * 1.1;
+                    const spread = (depth === 0 ? .68 : .74) + R() * .28;
+                    const childDir = d.clone().add(new T.Vector3(Math.cos(az) * spread, .22 + R() * .28, Math.sin(az) * spread)).normalize();
+                    const attach = depth === 0 && k === 0 ? pts[pts.length - 1] : pts[Math.max(1, pts.length - 1 - (k % 2))];
+                    grow(attach, childDir, len * (.68 + R() * .16), r1 * .84, depth + 1);
+                }
+            };
+
+            grow(new T.Vector3(ox, 0, oz), new T.Vector3((R() - .5) * .12, 1, (R() - .5) * .12), 5.6 * sc, .58 * sc, 0);
+
+            const geo = new T.BufferGeometry();
+            geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+            geo.setAttribute('normal', new T.Float32BufferAttribute(nrm, 3));
+            geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+            geo.setAttribute('color', new T.Float32BufferAttribute(col, 3));
+            geo.setIndex(allIdx);
+            geo.computeVertexNormals();
+            const branchMesh = new T.Mesh(geo, barkMat);
+
+            // Populate thousands of crossed-quad leaf cluster cards at terminal twigs
+            const tints = [0x336624, 0x3f782b, 0x4f8c34, 0x629e3b, 0x7ab044, 0x8fb846];
+            const blooms = [0xfff4ea, 0xfbd5d8, 0xf6b9c1, 0xffe4b8, 0xffffff];
+            const dm = new T.Object3D();
+            tips.forEach(tp => {
+                const nCards = 9 + (R() * 6 | 0);
+                for (let i = 0; i < nCards; i++) {
+                    const a = (i / nCards) * Math.PI * 2 + (R() - .5) * .5;
+                    const rr = (.15 + R() * 1.15) * sc, dy = (R() - .28) * .9 * sc;
+                    dm.position.set(tp.p.x + Math.cos(a) * rr, tp.p.y + dy, tp.p.z + Math.sin(a) * rr);
+                    dm.rotation.set(.32 + (R() - .5) * 1.1, a + (R() - .5) * .6, (R() - .5) * .7);
+                    const lsc = (1.55 + R() * .95) * sc;
+                    dm.scale.set(lsc, lsc, lsc);
+                    dm.updateMatrix();
+                    leafMeshData.m.push(dm.matrix.clone());
+                    leafMeshData.c.push(tints[(R() * tints.length) | 0]);
+                }
+                if (R() < .55) {
+                    const nFlw = 1 + (R() * 2 | 0);
+                    for (let i = 0; i < nFlw; i++) {
+                        const a = R() * 6.28, rr = (.3 + R() * 1.0) * sc;
+                        dm.position.set(tp.p.x + Math.cos(a) * rr, tp.p.y + (R() - .15) * .7 * sc, tp.p.z + Math.sin(a) * rr);
+                        dm.rotation.set(R() * 3.1, R() * 3.1, R() * 3.1);
+                        const fsc = (.18 + R() * .14) * sc;
+                        dm.scale.set(fsc, fsc, fsc);
+                        dm.updateMatrix();
+                        flowerMeshData.m.push(dm.matrix.clone());
+                        flowerMeshData.c.push(blooms[(R() * blooms.length) | 0]);
+                    }
+                }
+            });
+            return branchMesh;
+        }
+
+        /* ---- original STL pagoda enhanced with PBR textures, AO tinting & instanced eave tiles/struts ---- */
         const SC = 15 / 44.5;
         function makeTemple(T, ab, story) {
             const dv = new DataView(ab), nv = dv.getUint32(0, true), nt = dv.getUint32(4, true), bb = new Float32Array(ab, 8, 6), q = new Uint16Array(ab, 32, nv * 3), ix = new Uint16Array(ab, 32 + nv * 6, nt * 3);
@@ -3332,25 +3707,78 @@
                 else if (ny < -.45) { k = 'plain'; C = dark; uv = p => [0, 0] }
                 else if (cy < 12.8) { k = 'brick'; C = white; uv = p => [(side ? p[0] : p[2]) * .12, p[1] * .12] }
                 else { k = 'plain'; C = dark2; uv = p => [0, 0] }
-                const o = cat[k]; for (let j = 0; j < 3; j++) { const p = v[j], u = uv(p); o.p.push((p[0] - cx) * SC, (p[1] - bb[1]) * SC, (p[2] - cz) * SC); o.c.push(C.r, C.g, C.b); o.u.push(u[0], u[1]) } o.t.push(tier)
+                // Subtle baked ambient occlusion darkening on underside / tucked crevices
+                const ao = ny < -.25 ? .62 : (cy > 12 && cy < 14.8 || cy > 23 && cy < 26.2 || cy > 32.5 && cy < 35.4) ? (ny < .2 ? .78 : .96) : 1.0;
+                const o = cat[k];
+                for (let j = 0; j < 3; j++) {
+                    const p = v[j], u = uv(p);
+                    o.p.push((p[0] - cx) * SC, (p[1] - bb[1]) * SC, (p[2] - cz) * SC);
+                    o.c.push(C.r * ao, C.g * ao, C.b * ao);
+                    o.u.push(u[0], u[1]);
+                }
+                o.t.push(tier)
             }
-            const grp = new T.Group(), mats = { tile: new T.MeshStandardMaterial({ map: TX(T, 'tile'), vertexColors: true, roughness: .85 }), brick: new T.MeshStandardMaterial({ map: TX(T, 'brick'), vertexColors: true, roughness: .9 }), stone: new T.MeshStandardMaterial({ map: TX(T, 'stone'), vertexColors: true, roughness: .95 }), plain: new T.MeshStandardMaterial({ vertexColors: true, roughness: .8 }) }, parts = [];
+            const tilePBR = TXPBR(T, 'tile', 1, 1, 3.2, .45, .86);
+            const brickPBR = TXPBR(T, 'brick', 1, 1, 2.8, .72, .96);
+            const stonePBR = TXPBR(T, 'stone', 1, 1, 2.4, .74, .97);
+            const woodPBR = TXPBR(T, 'wood', 2, 2, 2.1, .68, .92);
+            const grp = new T.Group(), mats = {
+                tile: new T.MeshStandardMaterial(Object.assign({}, tilePBR, { vertexColors: true, normalScale: new T.Vector2(.85, .85), roughness: .78, metalness: .06 })),
+                brick: new T.MeshStandardMaterial(Object.assign({}, brickPBR, { vertexColors: true, normalScale: new T.Vector2(.9, .9), roughness: .92 })),
+                stone: new T.MeshStandardMaterial(Object.assign({}, stonePBR, { vertexColors: true, normalScale: new T.Vector2(.85, .85), roughness: .95 })),
+                plain: new T.MeshStandardMaterial({ normalMap: woodPBR.normalMap, normalScale: new T.Vector2(.45, .45), vertexColors: true, roughness: .84 })
+            }, parts = [];
             for (const k in cat) { const o = cat[k]; if (!o.t.length) continue; const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(o.p, 3)); const ca = new T.Float32BufferAttribute(o.c.slice(), 3); g.setAttribute('color', ca); g.setAttribute('uv', new T.Float32BufferAttribute(o.u, 2)); g.computeVertexNormals(); grp.add(new T.Mesh(g, mats[k])); parts.push({ ca, base: Float32Array.from(o.c), tier: o.t }) }
-            const gold = new T.MeshStandardMaterial({ color: 0xd9a73a, metalness: .75, roughness: .3, emissive: 0x2a1a00 }), V = (a, b) => new T.Vector2(a, b), ad = (g, m, x, y, z) => { const o = new T.Mesh(g, m); o.position.set(x, y, z); grp.add(o); return o };
+            const gold = new T.MeshStandardMaterial({ color: 0xd9a73a, metalness: .82, roughness: .24, emissive: 0x2a1a00 }), V = (a, b) => new T.Vector2(a, b), ad = (g, m, x, y, z) => { const o = new T.Mesh(g, m); o.position.set(x, y, z); grp.add(o); return o };
             /* bells at the roof corners */
             const bell = new T.LatheGeometry([[.2, 0], [.19, .08], [.15, .22], [.09, .36], [.05, .44]].map(([a, b]) => V(a, b)), 12);
             [[14, 14.4, 1.15], [11.3, 25.9, 1.05], [8.7, 35.4, .95]].forEach(([e, y, s]) => [-1, 1].forEach(a => [-1, 1].forEach(b => { const m = ad(bell, gold, a * e * SC, (y - 1.4) * SC, b * e * SC); m.scale.setScalar(s * 1.1); ad(new T.CylinderGeometry(.02, .02, .5, 5), gold, a * e * SC, (y - .6) * SC, b * e * SC) })));
+            /* instanced eave ridge tiles & carved wooden struts along main temple eaves */
+            if (story) {
+                const dm = new T.Object3D();
+                const tileGeo = new T.CylinderGeometry(.055, .062, .28, 6);
+                tileGeo.rotateX(Math.PI / 2);
+                const strutGeo = new T.BoxGeometry(.09, .09, .78);
+                const tileMats = [], strutMats = [];
+                [[14.0, 14.4, 18], [11.3, 25.9, 14], [8.7, 35.4, 11]].forEach(([e, y, n]) => {
+                    const edge = e * SC, ey = (y - .25) * SC;
+                    for (let side = 0; side < 4; side++) {
+                        const ca = Math.cos(side * Math.PI / 2), sa = Math.sin(side * Math.PI / 2);
+                        for (let i = 0; i <= n; i++) {
+                            const u = (i / n - .5) * 2 * (edge - .18);
+                            const tx = u * ca + edge * sa, tz = -u * sa + edge * ca;
+                            dm.position.set(tx, ey, tz);
+                            dm.rotation.set(.18, side * Math.PI / 2, 0);
+                            dm.scale.set(1, 1, 1); dm.updateMatrix();
+                            tileMats.push(dm.matrix.clone());
+                            if (i % 2 === 1 && i < n) {
+                                const sx = u * ca + (edge - .55) * sa, sz = -u * sa + (edge - .55) * ca;
+                                dm.position.set(sx, ey - .38, sz);
+                                dm.rotation.set(.58, side * Math.PI / 2, 0);
+                                dm.updateMatrix();
+                                strutMats.push(dm.matrix.clone());
+                            }
+                        }
+                    }
+                });
+                const tileIM = new T.InstancedMesh(tileGeo, new T.MeshStandardMaterial({ color: 0x7c3e2b, roughness: .72, metalness: .08 }), tileMats.length);
+                tileMats.forEach((m, i) => tileIM.setMatrixAt(i, m));
+                grp.add(tileIM);
+                const strutIM = new T.InstancedMesh(strutGeo, new T.MeshStandardMaterial(Object.assign({}, woodPBR, { color: 0x5c3620, roughness: .82 })), strutMats.length);
+                strutMats.forEach((m, i) => strutIM.setMatrixAt(i, m));
+                grp.add(strutIM);
+            }
             /* gilded gajur pinnacle with umbrella rings and spire */
             const yt = 37.7 * SC, vase = new T.LatheGeometry([[.3, 0], [.58, .22], [.66, .52], [.52, .84], [.3, 1.04], [.2, 1.2]].map(([a, b]) => V(a, b)), 18);
             ad(new T.CylinderGeometry(.5, .66, .2, 18), gold, 0, yt + .08, 0); ad(vase, gold, 0, yt + .18, 0);
             [[.46, 1.5], [.36, 1.78], [.26, 2.04]].forEach(([r, y]) => { ad(new T.CylinderGeometry(r, r, .07, 16), gold, 0, yt + y, 0); ad(new T.CylinderGeometry(.05, .05, .28, 6), gold, 0, yt + y + .14, 0) });
             ad(new T.ConeGeometry(.15, 1, 12), gold, 0, yt + 2.75, 0); ad(new T.SphereGeometry(.09, 10, 8), gold, 0, yt + 3.3, 0);
             ad(new T.CylinderGeometry(.018, .018, 2.6, 5), new T.MeshStandardMaterial({ color: 0x9aa0a8, metalness: .8, roughness: .4 }), .12, yt + 1.8, .08);
-            const h = [1, 1, 1, 1, 1];
-            const setHL = hv => { parts.forEach(pt => { const a = pt.ca.array, b = pt.base; for (let i = 0; i < pt.tier.length; i++) { const f = .74 + .36 * hv[pt.tier[i]], w = .05 * hv[pt.tier[i]]; for (let j = 0; j < 3; j++) { const o = i * 9 + j * 3; a[o] = Math.min(1, b[o] * f + w); a[o + 1] = Math.min(1, b[o + 1] * f + w * .7); a[o + 2] = Math.min(1, b[o + 2] * f) } } pt.ca.needsUpdate = true }); gold.emissiveIntensity = .2 + 1.2 * hv[4] };
+            const setHL = hv => { parts.forEach(pt => { const a = pt.ca.array, b = pt.base; for (let i = 0; i < pt.tier.length; i++) { const f = .76 + .36 * hv[pt.tier[i]], w = .05 * hv[pt.tier[i]]; for (let j = 0; j < 3; j++) { const o = i * 9 + j * 3; a[o] = Math.min(1, b[o] * f + w); a[o + 1] = Math.min(1, b[o + 1] * f + w * .7); a[o + 2] = Math.min(1, b[o + 2] * f) } } pt.ca.needsUpdate = true }); gold.emissiveIntensity = .2 + 1.2 * hv[4] };
             if (story) setHL([.0, 0, 0, 0, 0]);
             return { group: grp, setHL }
         }
+
         /* ---- realistic birds: rock pigeons and white doves ---- */
         function pigeonFactory(T) {
             const S = new T.SphereGeometry(.5, 12, 9), C = c => new T.MeshStandardMaterial({ color: c, roughness: .85, flatShading: false });
@@ -3370,32 +3798,342 @@
                 g.userData = { wl, wr, hd }; g.scale.setScalar(standing ? .5 : .55); return g
             }
         }
-        /* ---- Durbar Square: courtyard, palaces, shrines, trees, sky ---- */
+
+        /* ---- articulated koi / fish for the recessed courtyard pond ---- */
+        function buildFish(T, bodyHex, spotHex) {
+            const g = new T.Group();
+            const bMat = new T.MeshStandardMaterial({ color: bodyHex, roughness: .35, metalness: .08 });
+            const sMat = new T.MeshStandardMaterial({ color: spotHex, roughness: .38, metalness: .05 });
+            const fMat = new T.MeshStandardMaterial({ color: 0xf9e5d0, roughness: .5, transparent: true, opacity: .82, side: T.DoubleSide });
+            const body = new T.Mesh(new T.SphereGeometry(.22, 12, 8), bMat); body.scale.set(.78, .68, 2.05); g.add(body);
+            const spot = new T.Mesh(new T.SphereGeometry(.14, 8, 6), sMat); spot.scale.set(.7, .48, 1.05); spot.position.set(0, .09, .08); g.add(spot);
+            const head = new T.Mesh(new T.SphereGeometry(.15, 10, 8), bMat); head.scale.set(.85, .66, 1.05); head.position.set(0, 0, .36); g.add(head);
+            [-1, 1].forEach(s => { const fin = new T.Mesh(new T.PlaneGeometry(.24, .14), fMat); fin.position.set(s * .18, -.03, .16); fin.rotation.set(Math.PI / 2.2, 0, s * -.5); g.add(fin) });
+            const tailPv = new T.Group(); tailPv.position.set(0, 0, -.38); g.add(tailPv);
+            const tail = new T.Mesh(new T.ConeGeometry(.19, .38, 4), fMat); tail.rotation.x = Math.PI / 2; tail.scale.set(.25, 1, 1); tail.position.set(0, 0, -.18); tailPv.add(tail);
+            g.userData.tail = tailPv;
+            return g;
+        }
+
+        /* ---- Durbar Square: original layout + PBR, AO, space-col trees, pokhari pond, caustics, fish, sunbeams, mist & petals ---- */
         function buildSquare(T, ab, api) {
             const G = new T.Group(), M = (c, o) => new T.MeshStandardMaterial(Object.assign({ color: c, roughness: .85 }, o || {})), Pm = (th, r) => [Math.sin(th) * r, Math.cos(th) * r];
-            const gold = M(0xd9a73a, { metalness: .7, roughness: .32, emissive: 0x2a1a00 }), dark = M(0x3a2316), stoneM = new T.MeshStandardMaterial({ map: TX(T, 'stone', 1, 1), color: 0xcfc6b2, roughness: .95 }),
-                woodD = M(0x3a2316, { roughness: .8 }), red = M(0x9d3a24), lamp = M(0xffe08a, { emissive: 0xffb830, emissiveIntensity: .8 }), leafM = M(0xffffff, { roughness: .95 });
+            const stonePBR = TXPBR(T, 'stone', 1, 1, 2.3, .72, .96);
+            const brickPBR = TXPBR(T, 'brick', 1, 1, 2.7, .75, .96);
+            const woodPBR = TXPBR(T, 'wood', 1, 1, 2.2, .68, .92);
+            const tilePBR = TXPBR(T, 'tile', 1, 1, 3.0, .48, .86);
+            const gold = M(0xd9a73a, { metalness: .78, roughness: .26, emissive: 0x2a1a00 }), dark = M(0x3a2316),
+                stoneM = new T.MeshStandardMaterial(Object.assign({}, stonePBR, { color: 0xcfc6b2, normalScale: new T.Vector2(.85, .85), roughness: .92 })),
+                woodD = M(0x3a2316, { roughness: .78, normalMap: woodPBR.normalMap, normalScale: new T.Vector2(.55, .55) }),
+                red = M(0x9d3a24), lamp = M(0xffe08a, { emissive: 0xffb830, emissiveIntensity: .95 }),
+                leafM = M(0xffffff, { roughness: .82 });
             const B = (w, h, d) => new T.BoxGeometry(w, h, d), add = (geo, m, x, y, z, p) => { const o = new T.Mesh(geo, m); o.position.set(x, y, z); (p || G).add(o); return o };
             const bxUV = (g, w, h, d, s) => { const uv = g.attributes.uv, dm = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]]; for (let f = 0; f < 6; f++)for (let i = 0; i < 4; i++) { const k = f * 4 + i; uv.setXY(k, uv.getX(k) * dm[f][0] / s, uv.getY(k) * dm[f][1] / s) } return g };
-            const brickM = new T.MeshStandardMaterial({ map: TX(T, 'brick'), roughness: .9 }), plaster = M(0xe3d3b6, { roughness: 1 }), woodT = new T.MeshStandardMaterial({ map: TX(T, 'wood'), roughness: .8 }), tileM = new T.MeshStandardMaterial({ map: TX(T, 'tile'), color: 0xa5553a, roughness: .85 }), latM = new T.MeshStandardMaterial({ map: TX(T, 'lat'), roughness: .9 });
-            /* herringbone brick-paved courtyard */
-            const pv = TX(T, 'pave', 262, 262); const gm = add(new T.CircleGeometry(420, 72), new T.MeshStandardMaterial({ map: pv, bumpMap: pv, bumpScale: 1.2, roughness: .95 }), 0, 0, 0); gm.rotation.x = -Math.PI / 2; gm.userData.g = 1;
+            const brickM = new T.MeshStandardMaterial(Object.assign({}, brickPBR, { normalScale: new T.Vector2(.85, .85), roughness: .9 })),
+                plaster = M(0xe3d3b6, { roughness: .96 }),
+                woodT = new T.MeshStandardMaterial(Object.assign({}, woodPBR, { normalScale: new T.Vector2(.8, .8), roughness: .8 })),
+                tileM = new T.MeshStandardMaterial(Object.assign({}, tilePBR, { color: 0xa5553a, normalScale: new T.Vector2(.9, .9), roughness: .8 })),
+                latM = new T.MeshStandardMaterial({ map: TX(T, 'lat'), roughness: .9 });
+
+            /* contact AO helper */
+            const aoDiscM = new T.MeshBasicMaterial({ map: TX(T, 'aoDisc'), transparent: true, opacity: .68, depthWrite: false });
+            const aoRectM = new T.MeshBasicMaterial({ map: TX(T, 'aoRect'), transparent: true, opacity: .62, depthWrite: false });
+            const addAO = (x, z, w, d, round) => {
+                const m = new T.Mesh(new T.PlaneGeometry(w, d), round ? aoDiscM : aoRectM);
+                m.rotation.x = -Math.PI / 2; m.position.set(x, .025, z); m.userData.ns = 1; G.add(m);
+            };
+
+            /* herringbone brick-paved courtyard with a clean cut-out hole for the recessed pond on the floor left behind the main temple */
+            const POND_X = -15.5, POND_Z = -18.5, POND_W = 14.0, POND_D = 10.6;
+            const pvPBR = TXPBR(T, 'pave', .31, .31, 2.5, .65, .94);
+            const gShape = new T.Shape();
+            gShape.absarc(0, 0, 420, 0, Math.PI * 2, false);
+            const hole = new T.Path();
+            const hx0 = POND_X - POND_W / 2, hx1 = POND_X + POND_W / 2;
+            const hz0 = -POND_Z - POND_D / 2, hz1 = -POND_Z + POND_D / 2;
+            hole.moveTo(hx0, hz0); hole.lineTo(hx1, hz0); hole.lineTo(hx1, hz1); hole.lineTo(hx0, hz1); hole.closePath();
+            gShape.holes.push(hole);
+            const gmGeo = new T.ShapeGeometry(gShape, 64);
+            const gm = add(gmGeo, new T.MeshStandardMaterial(Object.assign({}, pvPBR, { normalScale: new T.Vector2(.82, .82), roughness: .92 })), 0, 0, 0);
+            gm.rotation.x = -Math.PI / 2; gm.userData.g = 1;
+
+            /* ===== Recessed sacred pokhari pond (left behind main temple) with refractive water, caustics & swimming fish ===== */
+            const pondGroup = new T.Group(); pondGroup.position.set(POND_X, 0, POND_Z); G.add(pondGroup);
+            const PDEPTH = 1.75;
+            // Stepped stone curb around the pond rim
+            const curbMat = stoneM;
+            [
+                [0, .14, POND_D / 2 + .42, POND_W + 1.65, .28, .85],
+                [0, .14, -POND_D / 2 - .42, POND_W + 1.65, .28, .85],
+                [-POND_W / 2 - .42, .14, 0, .85, .28, POND_D],
+                [POND_W / 2 + .42, .14, 0, .85, .28, POND_D]
+            ].forEach(([cx, cy, cz, cw, ch, cd]) => add(bxUV(B(cw, ch, cd), cw, ch, cd, 3), curbMat, cx, cy, cz, pondGroup));
+            // Inner stone basin walls
+            const wallMat = new T.MeshStandardMaterial(Object.assign({}, stonePBR, { color: 0x4b5856, roughness: .95 }));
+            [
+                [0, -PDEPTH / 2, POND_D / 2, POND_W, PDEPTH, .22],
+                [0, -PDEPTH / 2, -POND_D / 2, POND_W, PDEPTH, .22],
+                [-POND_W / 2, -PDEPTH / 2, 0, .22, PDEPTH, POND_D],
+                [POND_W / 2, -PDEPTH / 2, 0, .22, PDEPTH, POND_D]
+            ].forEach(([cx, cy, cz, cw, ch, cd]) => {
+                const w = add(B(cw, ch, cd), wallMat, cx, cy, cz, pondGroup); w.userData.ns = 1;
+            });
+            // Pond bed with custom GLSL Voronoi caustics shader
+            const causticUni = { uTime: { value: 0 }, uSun: { value: new T.Vector3(.55, .8, .38).normalize() } };
+            const bedMat = new T.ShaderMaterial({
+                uniforms: causticUni,
+                vertexShader: `varying vec2 vUv; varying vec3 vW; void main(){ vUv=uv; vec4 wp=modelMatrix*vec4(position,1.); vW=wp.xyz; gl_Position=projectionMatrix*viewMatrix*wp; }`,
+                fragmentShader: `
+                    uniform float uTime;
+                    varying vec2 vUv; varying vec3 vW;
+                    float hash(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+                    float vor(vec2 x, float t){
+                        vec2 n=floor(x), f=fract(x); float md=8.;
+                        for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i++){
+                            vec2 g=vec2(float(i),float(j));
+                            vec2 o=vec2(hash(n+g), hash(n+g+17.3));
+                            o=.5+.45*sin(t*.85+6.2831*o);
+                            vec2 r=g+o-f; md=min(md, dot(r,r));
+                        }
+                        return md;
+                    }
+                    void main(){
+                        vec2 p = vW.xz * 0.58;
+                        float c1 = vor(p + vec2(uTime*0.09, -uTime*0.06), uTime*1.1);
+                        float c2 = vor(p * 1.35 + vec2(-uTime*0.07, uTime*0.08), uTime*1.25 + 2.1);
+                        float caust = pow(clamp(1.0 - min(c1, c2)*1.55, 0., 1.), 3.0);
+                        vec2 edge = abs(vUv - 0.5) * 2.0;
+                        float ao = smoothstep(1.05, 0.45, max(edge.x, edge.y));
+                        vec3 base = mix(vec3(0.08, 0.16, 0.17), vec3(0.24, 0.34, 0.28), ao);
+                        // Subtle pebble grain
+                        float gr = hash(floor(vW.xz * 8.0)) * 0.06;
+                        vec3 col = base + gr + vec3(0.65, 0.85, 0.72) * caust * (0.42 + 0.45 * ao);
+                        gl_FragColor = vec4(col, 1.0);
+                    }`
+            });
+            const bed = new T.Mesh(new T.PlaneGeometry(POND_W, POND_D), bedMat);
+            bed.rotation.x = -Math.PI / 2; bed.position.y = -PDEPTH; bed.userData.ns = 1; pondGroup.add(bed);
+            // Smooth river stones on pond floor
+            const Rpond = rng(909);
+            const pebbleGeo = new T.DodecahedronGeometry(.32, 0);
+            const pebbles = new T.InstancedMesh(pebbleGeo, new T.MeshStandardMaterial({ color: 0x5c6158, roughness: .85 }), 42);
+            const dm0 = new T.Object3D();
+            for (let i = 0; i < 42; i++) {
+                dm0.position.set((Rpond() - .5) * (POND_W - 1.4), -PDEPTH + .08, (Rpond() - .5) * (POND_D - 1.4));
+                dm0.rotation.set(Rpond() * 3, Rpond() * 3, 0);
+                dm0.scale.set(.6 + Rpond() * 1.1, .35 + Rpond() * .3, .6 + Rpond() * 1.1);
+                dm0.updateMatrix(); pebbles.setMatrixAt(i, dm0.matrix);
+                pebbles.setColorAt(i, new T.Color().setHSL(.1 + Rpond() * .06, .12, .26 + Rpond() * .22));
+            }
+            pebbles.userData.ns = 1; pondGroup.add(pebbles);
+
+            // Animated swimming fish beneath the refractive water surface
+            const fishColors = [[0xe65b28, 0xffffff], [0xf28d22, 0xfff5e0], [0xd94326, 0x22201e], [0xf4b63f, 0xffffff], [0xe86c36, 0xfdf2e6], [0xd44f2a, 0xffe4b5], [0xec7c2b, 0x2c2420], [0xf7c454, 0xe85a26]];
+            const fishes = [];
+            for (let i = 0; i < 9; i++) {
+                const fc = fishColors[i % fishColors.length];
+                const f = buildFish(T, fc[0], fc[1]);
+                f.scale.setScalar(.82 + Rpond() * .42);
+                const rx = 1.6 + Rpond() * (POND_W * .36), rz = 1.2 + Rpond() * (POND_D * .34);
+                f.userData.swim = { rx, rz, ph: i * .92, sp: .00042 + Rpond() * .00032, y: -.45 - Rpond() * .75, dir: i % 2 ? 1 : -1, wSp: .011 + Rpond() * .005 };
+                f.userData.ns = 1; pondGroup.add(f); fishes.push(f);
+            }
+
+            // Floating lily pads + delicate lotus blossoms
+            const padMat = new T.MeshStandardMaterial({ color: 0x3b6e34, roughness: .58, side: T.DoubleSide });
+            const lotusMat = new T.MeshStandardMaterial({ color: 0xf4a9bc, roughness: .55, emissive: 0x280c14 });
+            [[-4.2, -2.5, .95], [-3.1, -3.1, .68], [3.8, 2.3, .88], [4.9, 1.4, .65], [2.8, -3.2, .72], [-4.8, 2.6, .82]].forEach(([px, pz, sc], i) => {
+                const pad = new T.Mesh(new T.CircleGeometry(sc, 16, .25, Math.PI * 1.82), padMat);
+                pad.rotation.x = -Math.PI / 2; pad.rotation.z = i * 1.3; pad.position.set(px, -.06, pz); pad.userData.ns = 1; pondGroup.add(pad);
+                if (i === 0 || i === 2) {
+                    const lt = new T.Group(); lt.position.set(px + .1, -.02, pz + .05);
+                    for (let p = 0; p < 7; p++) { const pt = new T.Mesh(new T.SphereGeometry(.14, 7, 6), lotusMat); pt.scale.set(.55, .35, 1.15); const a = p * Math.PI * 2 / 7; pt.position.set(Math.cos(a) * .16, .06, Math.sin(a) * .16); pt.rotation.y = -a + Math.PI / 2; pt.rotation.x = -.35; lt.add(pt) }
+                    lt.userData.ns = 1; pondGroup.add(lt);
+                }
+            });
+
+            // Refractive GLSL Fresnel water surface shader
+            const waterUni = { uTime: { value: 0 }, uSun: { value: new T.Vector3(.55, .8, .38).normalize() }, uSky: { value: new T.Color(0x6da9e6) }, uDeep: { value: new T.Color(0x133336) } };
+            const waterMat = new T.ShaderMaterial({
+                uniforms: waterUni, transparent: true, depthWrite: false,
+                vertexShader: `
+                    uniform float uTime;
+                    varying vec2 vUv; varying vec3 vW; varying float vH;
+                    void main(){
+                        vUv = uv;
+                        vec3 p = position;
+                        float w1 = sin(p.x * 1.1 + uTime * 1.6) * cos(p.y * 0.9 - uTime * 1.2) * 0.032;
+                        float w2 = sin((p.x + p.y) * 1.9 - uTime * 2.1) * 0.016;
+                        p.z += w1 + w2; vH = w1 + w2;
+                        vec4 wp = modelMatrix * vec4(p, 1.0); vW = wp.xyz;
+                        gl_Position = projectionMatrix * viewMatrix * wp;
+                    }`,
+                fragmentShader: `
+                    uniform float uTime; uniform vec3 uSun; uniform vec3 uSky; uniform vec3 uDeep;
+                    varying vec2 vUv; varying vec3 vW; varying float vH;
+                    void main(){
+                        vec2 p = vW.xz;
+                        float dx = cos(p.x * 1.6 + uTime * 1.7) * 0.075 + cos((p.x - p.y) * 2.4 - uTime * 2.2) * 0.045;
+                        float dz = sin(p.y * 1.5 - uTime * 1.4) * 0.075 + sin((p.x + p.y) * 2.1 + uTime * 1.9) * 0.045;
+                        vec3 N = normalize(vec3(dx, 1.0, dz));
+                        vec3 V = normalize(cameraPosition - vW);
+                        float fres = pow(1.0 - max(dot(N, V), 0.0), 3.2);
+                        vec3 H = normalize(uSun + V);
+                        float spec = pow(max(dot(N, H), 0.0), 96.0) * 1.35;
+                        float specSoft = pow(max(dot(N, H), 0.0), 18.0) * 0.22;
+                        vec3 col = mix(uDeep, uSky, 0.28 + fres * 0.58) + vec3(1.0, 0.92, 0.72) * (spec + specSoft);
+                        float alpha = clamp(0.24 + fres * 0.44 + spec * 0.3, 0.22, 0.76);
+                        gl_FragColor = vec4(col, alpha);
+                    }`
+            });
+            const waterMesh = new T.Mesh(new T.PlaneGeometry(POND_W - .05, POND_D - .05, 36, 28), waterMat);
+            waterMesh.rotation.x = -Math.PI / 2; waterMesh.position.y = -.09; waterMesh.renderOrder = 3; waterMesh.userData.ns = 1;
+            pondGroup.add(waterMesh);
+            addAO(POND_X, POND_Z, POND_W + 2.6, POND_D + 2.6, false);
+
             /* instancing helper */
             const IN = {}, dm = new T.Object3D();
             const inst = (key, geo, mat, Bm, x, y, z, sx, sy, sz, rx) => { dm.position.set(x, y, z); dm.rotation.set(rx || 0, 0, 0); dm.scale.set(sx || 1, sy || 1, sz || 1); dm.updateMatrix(); (IN[key] || (IN[key] = { geo, mat, m: [] })).m.push(Bm.clone().multiply(dm.matrix)) };
             const flush = () => { for (const k in IN) { const o = IN[k], im = new T.InstancedMesh(o.geo, o.mat, o.m.length); o.m.forEach((m, i) => im.setMatrixAt(i, m)); G.add(im) } };
+
             /* main temple on a stone platform */
             [22, 19, 16, 13].forEach((w, i) => add(bxUV(B(w, .35, w), w, .35, w, 3), stoneM, 0, .175 + i * .35, 0));
+            addAO(0, 0, 27.5, 27.5, false);
             const story = makeTemple(T, ab, true); story.group.position.y = 1.4; G.add(story.group);
             const plain = makeTemple(T, ab, false).group;
-            const lion = (x, y, z, s, ry) => { const o = new T.Group(); add(B(.8, .2, .6), stoneM, 0, .1, 0, o); add(B(.55, .55, .42), stoneM, 0, .48, 0, o); add(new T.SphereGeometry(.22, 12, 10), stoneM, 0, .9, .03, o); add(new T.SphereGeometry(.3, 10, 8), stoneM, 0, .9, -.05, o); add(B(.5, .18, .3), stoneM, 0, .3, .3, o); o.scale.setScalar(s); o.position.set(x, y, z); o.rotation.y = ry || 0; G.add(o) };
-            [[10.2, 0], [8.7, 1], [7.2, 2]].forEach(([z, i]) => [-1, 1].forEach(sx => lion(sx * 2, (i + 1) * .35, z, .9)));
+            /* Carved Nepali stone guardian lion (singha) modelled after the attached temple reference photos */
+            const lionStone = new T.MeshStandardMaterial(Object.assign({}, stonePBR, { color: 0xbcb5a6, roughness: .92, metalness: .04 }));
+            const lionDark = new T.MeshStandardMaterial({ color: 0x3a342e, roughness: .96 });
+            const lionTooth = new T.MeshStandardMaterial({ color: 0xdfd8c8, roughness: .65 });
+            const buildGuardianLion = () => {
+                const o = new T.Group();
+                const P = (geo, m, x, y, z, sx, sy, sz, rx, ry, rz) => {
+                    const mesh = new T.Mesh(geo, m); mesh.position.set(x, y, z);
+                    if (sx !== undefined) mesh.scale.set(sx, sy ?? sx, sz ?? sx);
+                    if (rx || ry || rz) mesh.rotation.set(rx || 0, ry || 0, rz || 0);
+                    o.add(mesh); return mesh;
+                };
+                // Stepped molded stone plinth
+                P(B(1.06, .16, 1.38), lionStone, 0, .08, -.04);
+                P(B(.94, .12, 1.24), lionStone, 0, .20, -.04);
+                P(B(.82, .14, 1.12), lionStone, 0, .32, -.04);
+                const yB = .39;
+                // Narrow waist with carved rope belt
+                P(new T.CylinderGeometry(.24, .27, .34, 12), lionStone, 0, yB + .42, -.12, 1.0, 1, .92, .45);
+                P(new T.TorusGeometry(.245, .035, 8, 16), lionStone, 0, yB + .34, -.16, 1.02, .85, 1, Math.PI / 2 + .35);
+                // Proud rounded muscular chest
+                P(new T.SphereGeometry(.33, 14, 12), lionStone, 0, yB + .62, .16, 1.02, 1.06, 1.05);
+                // Ornamental beaded chest necklace/collar
+                P(new T.TorusGeometry(.25, .038, 8, 16, Math.PI * 1.15), lionStone, 0, yB + .82, .20, 1.05, 1, 1, Math.PI / 2 + .42, 0, Math.PI * -.075);
+                for (let b = -3; b <= 3; b++) P(new T.SphereGeometry(.032, 6, 5), lionStone, b * .055, yB + .73 + Math.abs(b) * .022, .45 - Math.abs(b) * .035);
+                // Shoulder spiral medallions
+                [-1, 1].forEach(s => {
+                    P(new T.TorusGeometry(.095, .024, 7, 14), lionStone, s * .30, yB + .64, .22, 1, 1, .7, 0, Math.PI / 2);
+                    P(new T.SphereGeometry(.04, 7, 6), lionStone, s * .31, yB + .64, .22);
+                });
+                // Folded muscular hind haunches seated on plinth + large flat hind paws with carved toes
+                [-1, 1].forEach(s => {
+                    P(new T.SphereGeometry(.26, 12, 10), lionStone, s * .25, yB + .30, -.32, .82, 1.08, 1.18);
+                    // Hind paw resting flat forward
+                    P(B(.22, .11, .34), lionStone, s * .24, yB + .06, -.10);
+                    for (let t = -1.5; t <= 1.5; t += 1) P(new T.CylinderGeometry(.024, .03, .13, 6), lionStone, s * .24 + t * .048, yB + .05, .09, 1, 1, 1, Math.PI / 2);
+                });
+                // Sturdy straight front legs + banded stone cuffs + clawed front paws
+                [-1, 1].forEach(s => {
+                    P(new T.CylinderGeometry(.115, .098, .58, 10), lionStone, s * .20, yB + .34, .28, 1, 1, 1, -.08);
+                    [.22, .32, .42].forEach(ry => P(new T.TorusGeometry(.108, .016, 6, 12), lionStone, s * .20, yB + ry, .28, 1, 1, 1, Math.PI / 2 - .08));
+                    P(new T.SphereGeometry(.125, 10, 8), lionStone, s * .20, yB + .07, .36, 1.05, .72, 1.25);
+                    for (let t = -1.5; t <= 1.5; t += 1) P(new T.ConeGeometry(.028, .09, 6), lionStone, s * .20 + t * .05, yB + .04, .49, 1, 1, 1, Math.PI / 2.2);
+                });
+                // Thick vertical neck
+                const hY = yB + 1.05;
+                P(new T.CylinderGeometry(.25, .28, .38, 12), lionStone, 0, yB + .88, .12, 1.06, 1, 1.02);
+                // Sculpted head & wide flaring brow
+                P(new T.SphereGeometry(.28, 14, 12), lionStone, 0, hY + .06, .16, 1.08, .96, 1.05);
+                // Prominent flared broad snout / muzzle
+                P(new T.SphereGeometry(.19, 12, 10), lionStone, 0, hY - .02, .40, 1.18, .66, .95);
+                P(new T.SphereGeometry(.11, 10, 8), lionStone, 0, hY + .05, .52, 1.22, .68, .75);
+                // Lower jaw + recessed open roaring mouth + rows of teeth/fangs
+                P(new T.SphereGeometry(.16, 10, 8), lionStone, 0, hY - .15, .37, 1.12, .5, .95);
+                P(B(.24, .09, .18), lionDark, 0, hY - .09, .42);
+                for (let t = -2; t <= 2; t++) {
+                    P(new T.ConeGeometry(.016, .048, 5), lionTooth, t * .045, hY - .055, .49, 1, 1, 1, Math.PI);
+                    P(new T.ConeGeometry(.015, .042, 5), lionTooth, t * .045, hY - .12, .47);
+                }
+                [-1, 1].forEach(s => {
+                    // Larger canine fangs
+                    P(new T.ConeGeometry(.021, .068, 5), lionTooth, s * .095, hY - .06, .48, 1, 1, 1, Math.PI);
+                    // Wide bulging eyes & carved brow ridges
+                    P(new T.SphereGeometry(.078, 10, 8), lionStone, s * .14, hY + .15, .36, 1, .92, .85);
+                    P(new T.SphereGeometry(.036, 8, 6), lionDark, s * .14, hY + .15, .425);
+                    P(new T.TorusGeometry(.088, .022, 6, 10, Math.PI), lionStone, s * .14, hY + .16, .35, 1, .85, 1, -.25);
+                    // Beaded jawline trim flanking snout
+                    for (let k = 0; k < 5; k++) P(new T.SphereGeometry(.024, 5, 5), lionStone, s * (.24 - k * .018), hY - .12 + k * .055, .32 - k * .02);
+                    // Prominent flared ears with scrolled ridge
+                    P(new T.SphereGeometry(.095, 8, 7), lionStone, s * .29, hY + .20, .06, .55, 1.2, .9, 0, s * .25, s * -.25);
+                    P(new T.SphereGeometry(.055, 7, 6), lionDark, s * .315, hY + .20, .08, .35, .95, .65);
+                });
+                // Rounded crown bun / topknot flanked by radial beaded band
+                P(new T.SphereGeometry(.125, 10, 8), lionStone, 0, hY + .35, .08, 1.15, .68, 1.15);
+                P(new T.TorusGeometry(.16, .03, 7, 14), lionStone, 0, hY + .30, .08, 1.05, 1, 1.05, Math.PI / 2);
+                // Signature layered cascading curly mane (side ringlets + full back mane)
+                const curlGeo = new T.CylinderGeometry(.036, .052, .20, 7);
+                for (let row = 0; row < 4; row++) {
+                    const ry = hY + .22 - row * .165;
+                    const rad = .28 + row * .035;
+                    const nCurls = 9 + row * 2;
+                    for (let i = 0; i < nCurls; i++) {
+                        // Sweep from right side around back to left side (skipping front face)
+                        const ang = Math.PI * .36 + (i / (nCurls - 1)) * Math.PI * 1.28;
+                        const cx = Math.sin(ang) * rad, cz = .09 + Math.cos(ang) * rad;
+                        const cMesh = P(curlGeo, lionStone, cx, ry, cz, 1, 1, 1, Math.cos(ang) * -.22, 0, Math.sin(ang) * .22);
+                        // Rounded droplet tip at bottom of each curl
+                        P(new T.SphereGeometry(.052, 6, 5), lionStone, cx * 1.04, ry - .09, cz + Math.cos(ang) * .02);
+                    }
+                }
+                // Sweeping upturned tail running up the spine with flared tuft resting against back mane
+                const tailCurve = new T.CatmullRomCurve3([
+                    new T.Vector3(0, yB + .18, -.48),
+                    new T.Vector3(0, yB + .34, -.54),
+                    new T.Vector3(0, yB + .56, -.36),
+                    new T.Vector3(0, yB + .78, -.20)
+                ]);
+                P(new T.TubeGeometry(tailCurve, 12, .036, 7, false), lionStone, 0, 0, 0);
+                P(new T.SphereGeometry(.072, 8, 7), lionStone, 0, yB + .83, -.19, .78, 1.35, .65, -.25);
+                return o;
+            };
+            const lion = (x, y, z, s, ry) => {
+                const o = buildGuardianLion();
+                o.scale.setScalar(s); o.position.set(x, y, z); o.rotation.y = ry || 0; G.add(o);
+            };
+            [[10.2, 0], [8.7, 1], [7.2, 2]].forEach(([z, i]) => [-1, 1].forEach(sx => lion(sx * 2, (i + 1) * .35, z, .95)));
             [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => { add(new T.CylinderGeometry(.14, .18, 1.8, 8), stoneM, a * 10, 1.35 + .9, b * 10); add(B(.55, .3, .55), stoneM, a * 10, 1.4 + 1.9, b * 10); add(new T.SphereGeometry(.2, 10, 8), lamp, a * 10, 1.4 + 2.2, b * 10) });
-            /* other pagodas from the same model */
-            [[.95, 40, .62, .5], [-1.25, 37, .5, -.4], [2.9, 46, .55, 1.1]].forEach(([th, r, s, ry]) => {
+
+            /* flanking secondary pagodas (kept to sides so there is no identical clone directly behind the main temple) */
+            [[.95, 40, .62, .5], [-1.25, 37, .5, -.4]].forEach(([th, r, s, ry]) => {
                 const [x, z] = Pm(th, r), g = new T.Group(); g.position.set(x, 0, z); g.rotation.y = ry + th; G.add(g);
-                [14 * s, 12 * s].forEach((w, i) => add(bxUV(B(w, .3, w), w, .3, w, 3), stoneM, 0, .15 + i * .3, 0, g)); const m = plain.clone(); m.scale.setScalar(s); m.position.y = .6; g.add(m)
+                [14 * s, 12 * s].forEach((w, i) => add(bxUV(B(w, .3, w), w, .3, w, 3), stoneM, 0, .15 + i * .3, 0, g)); const m = plain.clone(); m.scale.setScalar(s); m.position.y = .6; g.add(m);
+                addAO(x, z, 18 * s, 18 * s, false);
             });
+            /* distinct octagonal white-plaster & stone Chyasin-style pavilion shrine replacing the behind-temple clone */
+            {
+                const g = new T.Group(), [x, z] = Pm(2.9, 46); g.position.set(x, 0, z); g.rotation.y = 2.9 + Math.PI; G.add(g);
+                [10.2, 8.6, 7.2].forEach((w, i) => add(new T.CylinderGeometry(w * .52, w * .54, .42, 8), stoneM, 0, .21 + i * .42, 0, g));
+                add(new T.CylinderGeometry(3.0, 3.15, 2.8, 8), plaster, 0, 2.66, 0, g);
+                for (let a = 0; a < 8; a++) {
+                    const ang = a * Math.PI / 4;
+                    add(new T.CylinderGeometry(.16, .2, 2.75, 8), stoneM, Math.sin(ang) * 3.55, 2.63, Math.cos(ang) * 3.55, g);
+                    if (a % 2 === 0) add(B(1.15, 1.85, .28), dark, Math.sin(ang) * 2.98, 2.2, Math.cos(ang) * 2.98, g).rotation.y = ang;
+                }
+                add(new T.CylinderGeometry(4.1, 4.1, .28, 8), woodD, 0, 4.15, 0, g);
+                add(new T.ConeGeometry(4.65, 2.15, 8), stoneM, 0, 5.36, 0, g);
+                add(new T.CylinderGeometry(2.05, 2.25, 1.9, 8), plaster, 0, 7.2, 0, g);
+                add(new T.ConeGeometry(3.15, 2.45, 8), stoneM, 0, 9.25, 0, g);
+                add(new T.CylinderGeometry(.42, .56, .85, 10), gold, 0, 10.65, 0, g);
+                add(new T.SphereGeometry(.32, 12, 10), gold, 0, 11.2, 0, g);
+                add(new T.ConeGeometry(.14, .85, 10), gold, 0, 11.8, 0, g);
+                addAO(x, z, 13.5, 13.5, true);
+            }
             /* Krishna Mandir style stone shikhara */
             {
                 const g = new T.Group(), [x, z] = Pm(2.4, 41); g.position.set(x, 0, z); g.rotation.y = 2.4 + Math.PI; G.add(g);
@@ -3403,26 +4141,98 @@
                 [-2.6, 0, 2.6].forEach(a => [-2.6, 2.6].forEach(b => { add(new T.CylinderGeometry(.2, .24, 3, 8), stoneM, a, 3, b, g); add(new T.CylinderGeometry(.2, .24, 3, 8), stoneM, b, 3, a, g) }));
                 const sp = new T.LatheGeometry([[2.6, 0], [2.5, 1], [2.2, 2.2], [1.8, 3.6], [1.35, 5], [.95, 6.4], [.6, 7.6], [.38, 8.5], [.3, 9]].map(([a, b]) => new T.Vector2(a, b)), 8);
                 add(sp, stoneM, 0, 4.5, 0, g).rotation.y = Math.PI / 8;[-1, 1].forEach(a => [-1, 1].forEach(b => add(sp, stoneM, a * 3.2, 4.5, b * 3.2, g).scale.set(.28, .28, .28)));
-                [1.5, 3, 4.5, 6, 7.5].forEach(h => add(new T.CylinderGeometry(2.7 - h * .27, 2.7 - h * .27, .12, 8), stoneM, 0, 4.5 + h, 0, g)); add(new T.SphereGeometry(.3, 12, 10), gold, 0, 13.8, 0, g); add(new T.ConeGeometry(.12, .8, 8), gold, 0, 14.4, 0, g)
+                [1.5, 3, 4.5, 6, 7.5].forEach(h => add(new T.CylinderGeometry(2.7 - h * .27, 2.7 - h * .27, .12, 8), stoneM, 0, 4.5 + h, 0, g)); add(new T.SphereGeometry(.3, 12, 10), gold, 0, 13.8, 0, g); add(new T.ConeGeometry(.12, .8, 8), gold, 0, 14.4, 0, g);
+                addAO(x, z, 12, 12, false);
             }
-            /* Garuda pillar */
+            /* Royal stone monolith pillar (inspired by King Bhupatindra Malla / Pratap Malla Durbar Square pillar photos) */
             {
                 const g = new T.Group(), [x, z] = Pm(-1, 13); g.position.set(x, 0, z); g.rotation.y = -1 + Math.PI; G.add(g);
-                [2.4, 1.8, 1.3].forEach((w, i) => add(bxUV(B(w, .35, w), w, .35, w, 3), stoneM, 0, .175 + i * .35, 0, g)); add(new T.CylinderGeometry(.3, .4, 6.2, 14), stoneM, 0, 4.1, 0, g); add(B(.9, .3, .9), stoneM, 0, 7.3, 0, g);
-                const br = M(0xb8892e, { metalness: .65, roughness: .4 }); add(B(.5, .9, .4), br, 0, 8.1, 0, g); add(new T.SphereGeometry(.22, 10, 8), br, 0, 8.75, .1, g);[-1, 1].forEach(s => { const w = add(B(.7, .1, .3), br, s * .55, 8.3, -.15, g); w.rotation.z = s * .5 }); add(new T.ConeGeometry(.12, .4, 6), br, 0, 9, .1, g); add(B(.3, .25, .15), br, 0, 8.2, .28, g)
+                const pillarStone = new T.MeshStandardMaterial(Object.assign({}, stonePBR, { color: 0xcabca0, roughness: .92 }));
+                const darkCarve = new T.MeshStandardMaterial(Object.assign({}, stonePBR, { color: 0x625747, roughness: .95 }));
+                const bronzeM = new T.MeshStandardMaterial({ color: 0xc29338, metalness: .72, roughness: .32, emissive: 0x1a1204 });
+                const agedBronze = new T.MeshStandardMaterial({ color: 0x4b4236, metalness: .55, roughness: .58 });
+                // Subtle low stone collar directly on brick paving
+                add(bxUV(B(1.55, .22, 1.55), 1.55, .22, 1.55, 2), pillarStone, 0, .11, 0, g);
+                // Tall slightly tapering chamfered sandstone monolith shaft
+                add(bxUV(new T.CylinderGeometry(.46, .54, 7.6, 8), 1.0, 7.6, 1.0, 2.6), pillarStone, 0, 4.0, 0, g).rotation.y = Math.PI / 8;
+                // Weathered relief inscription plaque near base
+                add(B(.62, 1.15, .06), darkCarve, 0, 1.45, .49, g);
+                // Carved banded geometric collar & neck moldings
+                [[7.88, .50, .18], [8.14, .47, .22], [8.42, .52, .20], [8.70, .48, .24]].forEach(([cy, cr, ch], idx) => {
+                    add(new T.CylinderGeometry(cr, cr * 1.03, ch, 10), idx % 2 ? darkCarve : pillarStone, 0, cy, 0, g);
+                });
+                // Vertical carved stone flutes on upper neck collar
+                for (let k = 0; k < 10; k++) {
+                    const a = (k / 10) * Math.PI * 2;
+                    add(B(.11, .72, .08), pillarStone, Math.sin(a) * .49, 8.28, Math.cos(a) * .49, g).rotation.y = a;
+                }
+                // Ring of 12 sculpted animal heads right beneath the lotus capital bowl
+                for (let k = 0; k < 12; k++) {
+                    const a = (k / 12) * Math.PI * 2;
+                    const hx = Math.sin(a) * .64, hz = Math.cos(a) * .64;
+                    const hd = add(new T.BoxGeometry(.20, .24, .22), pillarStone, hx, 9.02, hz, g); hd.rotation.y = a;
+                    const sn = add(new T.SphereGeometry(.085, 7, 6), darkCarve, Math.sin(a) * .74, 8.98, Math.cos(a) * .74, g); sn.scale.set(1, .8, 1.2);
+                }
+                // Dramatic flared fluted lotus-petal capital bowl (padma)
+                const bowlProfile = [[.52, 0], [.78, .12], [1.05, .36], [1.18, .66], [1.14, .96], [1.02, 1.12], [.92, 1.15]].map(([a, b]) => new T.Vector2(a, b));
+                add(new T.LatheGeometry(bowlProfile, 24), darkCarve, 0, 9.18, 0, g);
+                // Raised vertical lotus petals wrapping the bowl exterior
+                for (let k = 0; k < 16; k++) {
+                    const a = (k / 16) * Math.PI * 2;
+                    const pet = add(new T.SphereGeometry(.17, 7, 6), pillarStone, Math.sin(a) * 1.12, 9.72, Math.cos(a) * 1.12, g);
+                    pet.scale.set(.78, 2.55, .42); pet.rotation.y = a;
+                }
+                // Capital rim ring
+                add(new T.TorusGeometry(1.06, .07, 8, 24), pillarStone, 0, 10.28, 0, g).rotation.x = Math.PI / 2;
+                // Atop the bowl: Seated gilt-bronze king statue
+                const yK = 10.35;
+                add(new T.CylinderGeometry(.42, .48, .22, 12), agedBronze, 0, yK + .11, 0, g); // throne seat
+                add(new T.CylinderGeometry(.22, .26, .62, 10), bronzeM, 0, yK + .52, 0, g); // torso
+                add(new T.SphereGeometry(.18, 10, 9), bronzeM, 0, yK + .98, .02, g); // head
+                add(new T.ConeGeometry(.14, .28, 8), bronzeM, 0, yK + 1.22, .02, g); // royal crown
+                [-1, 1].forEach(s => {
+                    const arm = add(new T.CylinderGeometry(.055, .05, .42, 6), bronzeM, s * .24, yK + .58, .12, g);
+                    arm.rotation.z = s * -.48; arm.rotation.x = -.55;
+                });
+                // Two smaller kneeling attendants facing inward in namaste
+                [-1, 1].forEach(s => {
+                    const ax = s * .62, ay = yK + .05;
+                    add(new T.CylinderGeometry(.12, .16, .38, 8), agedBronze, ax, ay + .19, .05, g);
+                    add(new T.SphereGeometry(.10, 8, 7), bronzeM, ax, ay + .48, .05, g);
+                    const pray = add(B(.08, .18, .12), bronzeM, ax - s * .10, ay + .32, .10, g);
+                    pray.rotation.z = s * .42;
+                });
+                // Iconic arching cobra (naga) hood rising behind the king & crowned by perched garuda/bird finial
+                const nagaCurve = new T.CatmullRomCurve3([
+                    new T.Vector3(0, yK + .15, -.28),
+                    new T.Vector3(0, yK + .95, -.42),
+                    new T.Vector3(0, yK + 1.58, -.26),
+                    new T.Vector3(0, yK + 1.72, -.04)
+                ]);
+                add(new T.TubeGeometry(nagaCurve, 14, .065, 8, false), agedBronze, 0, 0, 0, g);
+                // Flared cobra hood canopy hovering over the king's head
+                const hood = add(new T.SphereGeometry(.38, 12, 8), agedBronze, 0, yK + 1.66, -.08, g);
+                hood.scale.set(1.05, .36, .88);
+                // Perched bird/garuda finial atop the cobra hood
+                add(new T.SphereGeometry(.12, 8, 7), bronzeM, 0, yK + 1.88, -.02, g).scale.set(.85, .8, 1.3);
+                add(new T.ConeGeometry(.07, .24, 6), agedBronze, 0, yK + 2.02, .05, g).rotation.x = .45;
+                addAO(x, z, 4.2, 4.2, true);
             }
             /* bell pavilion */
             {
                 const g = new T.Group(), [x, z] = Pm(1.9, 27); g.position.set(x, 0, z); G.add(g); add(bxUV(B(4.4, .5, 4.4), 4.4, .5, 4.4, 3), stoneM, 0, .25, 0, g);
                 [-1.8, 1.8].forEach(a => [-1.8, 1.8].forEach(b => add(new T.CylinderGeometry(.16, .18, 3, 8), woodD, a, 2, b, g))); add(B(4.6, .25, 4.6), woodD, 0, 3.6, 0, g);
-                const rf = add(new T.ConeGeometry(3.4, 1.5, 4), tileM, 0, 4.5, 0, g); rf.rotation.y = Math.PI / 4; add(new T.LatheGeometry([[.9, 0], [.8, .5], [.6, 1.1], [.35, 1.5], [.2, 1.7]].map(([a, b]) => new T.Vector2(a, b)), 16), gold, 0, 1.7, 0, g)
+                const rf = add(new T.ConeGeometry(3.4, 1.5, 4), tileM, 0, 4.5, 0, g); rf.rotation.y = Math.PI / 4; add(new T.LatheGeometry([[.9, 0], [.8, .5], [.6, 1.1], [.35, 1.5], [.2, 1.7]].map(([a, b]) => new T.Vector2(a, b)), 16), gold, 0, 1.7, 0, g);
+                addAO(x, z, 6.2, 6.2, false);
             }
-            /* domed brick shrines (as beside the Fifty-five Window Palace) */
-            const bt = TX(T, 'brick', 3, 1.4), shM = new T.MeshStandardMaterial({ map: bt, roughness: .9 });
+            /* domed brick shrines */
+            const bt = TXPBR(T, 'brick', 3, 1.4, 2.5, .75, .96), shM = new T.MeshStandardMaterial(Object.assign({}, bt, { roughness: .9 }));
+            const shTile = TXPBR(T, 'tile', 2, 1.4, 2.8, .5, .86);
             [[.2, 50], [1.6, 52], [3.4, 49], [4.7, 51], [5.6, 48]].forEach(([th, r]) => {
                 const g = new T.Group(), [x, z] = Pm(th, r); g.position.set(x, 0, z); g.rotation.y = th + Math.PI; G.add(g);
                 add(bxUV(B(4.2, .5, 4.2), 4.2, .5, 4.2, 3), stoneM, 0, .25, 0, g); add(new T.CylinderGeometry(1.7, 1.9, 3.4, 8), shM, 0, 2.2, 0, g); add(B(1, 1.7, .2), dark, 0, 1.35, 1.75, g); add(new T.SphereGeometry(.5, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), dark, 0, 2.2, 1.7, g);
-                add(new T.LatheGeometry([[2.1, 0], [2.1, .3], [1.7, .55], [1.7, .95], [1.25, 1.25], [1.25, 1.7], [.7, 2.1], [.35, 2.6]].map(([a, b]) => new T.Vector2(a, b)), 8), new T.MeshStandardMaterial({ map: TX(T, 'tile', 2, 1.4), color: 0xb06040, roughness: .85 }), 0, 3.9, 0, g); add(new T.SphereGeometry(.22, 10, 8), gold, 0, 6.6, 0, g)
+                add(new T.LatheGeometry([[2.1, 0], [2.1, .3], [1.7, .55], [1.7, .95], [1.25, 1.25], [1.25, 1.7], [.7, 2.1], [.35, 2.6]].map(([a, b]) => new T.Vector2(a, b)), 8), new T.MeshStandardMaterial(Object.assign({}, shTile, { color: 0xb06040, roughness: .82 })), 0, 3.9, 0, g); add(new T.SphereGeometry(.22, 10, 8), gold, 0, 6.6, 0, g);
+                addAO(x, z, 6.4, 6.4, false);
             });
             /* Bhaktapur / Basantapur style palace facades */
             const fixHip = (w, d, h, tw, td) => {
@@ -3452,59 +4262,326 @@
             };
             for (let k = 0; k < 12; k++) { const th = k * Math.PI / 6 + .12; palace(th, 70 + (k % 3) * 3, 24 + (k % 3) * 4, 7.5, k % 4 === 3) }
             flush();
-            /* pipal trees with layered canopies */
-            const NC = 10 * 120, can = new T.InstancedMesh(new T.IcosahedronGeometry(1, 1), leafM, NC), R = rng(77), gr = [0x3f6b2a, 0x4f7d30, 0x62933a, 0x7aa843, 0x56803a]; let ci = 0;
-            for (let k = 0; k < 10; k++) {
-                const [x, z] = Pm(k * .62 + .2, 56 + (k % 3) * 4), h = 5.5 + (k % 3); add(new T.CylinderGeometry(.5, .85, h, 10), woodT, x, h / 2, z);
-                for (let b = 0; b < 3; b++) { const br = add(new T.CylinderGeometry(.15, .3, 3, 6), woodT, x + Math.cos(b * 2.1) * .8, h + .3, z + Math.sin(b * 2.1) * .8); br.rotation.z = Math.cos(b * 2.1) * .7; br.rotation.x = Math.sin(b * 2.1) * .7 }
-                for (let i = 0; i < 120; i++) { const a = R() * 6.28, rr = Math.sqrt(R()) * 6.5, sc = .55 + R() * .75; dm.position.set(x + Math.cos(a) * rr, h + 2 + R() * 5 * (1 - rr / 9), z + Math.sin(a) * rr); dm.rotation.set(R() * 3, R() * 3, 0); dm.scale.set(sc, sc * .8, sc); dm.updateMatrix(); can.setMatrixAt(ci, dm.matrix); can.setColorAt(ci++, new T.Color(gr[(R() * 5) | 0])) }
+
+            /* Space colonization branching trees with instanced green leaves + flowers */
+            const leafData = { m: [], c: [] }, flowerData = { m: [], c: [] };
+            const R = rng(77);
+            const treeSpots = [];
+            for (let k = 0; k < 10; k++) { const [x, z] = Pm(k * .62 + .2, 56 + (k % 3) * 4); treeSpots.push([x, z, 100 + k * 37]) }
+            // Two graceful accent trees flanking the pond behind the main temple
+            treeSpots.push([POND_X - POND_W / 2 - 4.4, POND_Z - 2.6, 513]);
+            treeSpots.push([POND_X - 2.0, POND_Z - POND_D / 2 - 4.2, 619]);
+            const barkPBR = TXPBR(T, 'bark', 1, 2, 3.2, .85, .96);
+            const barkMat = new T.MeshStandardMaterial(Object.assign({}, barkPBR, {
+                normalScale: new T.Vector2(1.1, 1.1),
+                roughness: .9,
+                vertexColors: true
+            }));
+            treeSpots.forEach(([tx, tz, sd], idx) => {
+                const scMul = idx >= 10 ? .88 : (.95 + (idx % 3) * .1);
+                const tr = buildProceduralTree(T, sd, barkMat, leafData, flowerData, tx, tz, scMul);
+                G.add(tr);
+                addAO(tx, tz, 10.5 * scMul, 10.5 * scMul, true);
+            });
+            if (leafData.m.length) {
+                // Crossed curved leaf-spray geometry (2 angled planes forming a 3D leafy spray with zero blob look)
+                const makeSprayGeo = () => {
+                    const p1 = new T.PlaneGeometry(1, 1, 2, 2);
+                    const pos = p1.attributes.position;
+                    for (let i = 0; i < pos.count; i++) {
+                        const x = pos.getX(i), y = pos.getY(i);
+                        pos.setZ(i, -Math.pow(y, 2) * .18 - Math.pow(x, 2) * .14);
+                    }
+                    const p2 = p1.clone(); p2.rotateY(Math.PI * .42);
+                    const g = new T.BufferGeometry();
+                    const pA = p1.attributes.position.array, pB = p2.attributes.position.array;
+                    const uA = p1.attributes.uv.array, uB = p2.attributes.uv.array;
+                    const iA = p1.index.array, iB = p2.index.array;
+                    const nV = p1.attributes.position.count;
+                    const mPos = new Float32Array(pA.length + pB.length); mPos.set(pA, 0); mPos.set(pB, pA.length);
+                    const mUv = new Float32Array(uA.length + uB.length); mUv.set(uA, 0); mUv.set(uB, uA.length);
+                    const mIdx = new Uint16Array(iA.length + iB.length); mIdx.set(iA, 0);
+                    for (let i = 0; i < iB.length; i++) mIdx[iA.length + i] = iB[i] + nV;
+                    g.setAttribute('position', new T.BufferAttribute(mPos, 3));
+                    g.setAttribute('uv', new T.BufferAttribute(mUv, 2));
+                    g.setIndex(new T.BufferAttribute(mIdx, 1));
+                    g.computeVertexNormals();
+                    return g;
+                };
+                const leafTex = TX(T, 'leafSpray', 1, 1);
+                const windUni = { uTime: { value: 0 }, uWind: { value: 1.0 }, uSunDir: { value: new T.Vector3(.55, .8, .38).normalize() } };
+                api.windUni = windUni;
+                const sprayMat = new T.MeshStandardMaterial({
+                    map: leafTex,
+                    alphaTest: .5,
+                    side: T.DoubleSide,
+                    roughness: .68,
+                    metalness: .02
+                });
+                sprayMat.onBeforeCompile = shader => {
+                    shader.uniforms.uTime = windUni.uTime;
+                    shader.uniforms.uWind = windUni.uWind;
+                    shader.uniforms.uSunDir = windUni.uSunDir;
+                    shader.vertexShader = shader.vertexShader
+                        .replace('#include <common>', `#include <common>
+                            uniform float uTime; uniform float uWind;
+                            varying vec3 vLeafWPos;`)
+                        .replace('#include <begin_vertex>', `#include <begin_vertex>
+                            vec4 wBase = modelMatrix * instanceMatrix * vec4(transformed, 1.0);
+                            float hFactor = clamp((wBase.y - 3.0) * 0.14, 0.0, 1.0);
+                            float sway = sin(uTime * 1.15 + wBase.x * 0.35 + wBase.z * 0.28) * 0.18 * hFactor * uWind;
+                            float flutter = sin(uTime * 4.2 + wBase.x * 2.1 + wBase.y * 1.7 + position.x * 4.0) * 0.045 * uWind;
+                            transformed.x += sway + flutter;
+                            transformed.z += sway * 0.6 + flutter * 0.7;
+                            vLeafWPos = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;`);
+                    shader.fragmentShader = shader.fragmentShader
+                        .replace('#include <common>', `#include <common>
+                            uniform vec3 uSunDir;
+                            varying vec3 vLeafWPos;`)
+                        .replace('#include <dithering_fragment>', `
+                            vec3 lvDir = normalize(cameraPosition - vLeafWPos);
+                            float sss = pow(clamp(dot(-lvDir, uSunDir), 0.0, 1.0), 2.8);
+                            gl_FragColor.rgb += vec3(0.45, 0.58, 0.16) * sss * 0.38;
+                            #include <dithering_fragment>`);
+                };
+                const leafIM = new T.InstancedMesh(makeSprayGeo(), sprayMat, leafData.m.length);
+                leafIM.customDepthMaterial = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, map: leafTex, alphaTest: .5 });
+                leafData.m.forEach((mat, i) => { leafIM.setMatrixAt(i, mat); leafIM.setColorAt(i, new T.Color(leafData.c[i])) });
+                api.leafIM = leafIM; api.leafTotal = leafData.m.length;
+                G.add(leafIM);
             }
-            G.add(can);
-            /* distant Himalaya with snow and haze */
-            const mt = new T.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1, fog: true });
-            for (let k = 0; k < 18; k++) { const th = k * .35 + .05, [x, z] = Pm(th, 385 + (k % 3) * 8), h = 38 + ((k * 37) % 7) * 9, g = new T.ConeGeometry(h * 1.3, h, 7, 4), p = g.attributes.position, cs = []; for (let i = 0; i < p.count; i++) { const y = p.getY(i) / h + .5, j = (Math.sin(i * 12.9898 + k) * 43758.5453) % 1; p.setX(i, p.getX(i) + j * h * .07); p.setZ(i, p.getZ(i) + j * h * .07); p.setY(i, p.getY(i) + j * h * .05); const c = y > .72 ? [.96, .97, 1] : y > .45 ? [.55, .56, .6] : [.3, .38, .32]; cs.push(...c) } g.setAttribute('color', new T.Float32BufferAttribute(cs, 3)); g.computeVertexNormals(); const m = add(g, mt, x, h / 2, z); m.userData.ns = 1 }
+            if (flowerData.m.length) {
+                const flwMat = M(0xffffff, { roughness: .65, emissive: 0x241418, emissiveIntensity: .18 });
+                const flwIM = new T.InstancedMesh(new T.OctahedronGeometry(.85, 0), flwMat, flowerData.m.length);
+                flowerData.m.forEach((mat, i) => { flwIM.setMatrixAt(i, mat); flwIM.setColorAt(i, new T.Color(flowerData.c[i])) });
+                G.add(flwIM);
+            }
+
+            /* grand layered Himalaya peaks with crisp snowfields, slate ridges & blue aerial perspective */
+            const mt = new T.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: .96, fog: false });
+            // Outer tall snow-capped Himalayan range
+            for (let k = 0; k < 24; k++) {
+                const th = k * (Math.PI * 2 / 24) + .04, [x, z] = Pm(th, 355 + (k % 3) * 18);
+                const h = 72 + ((k * 43) % 9) * 11, rad = h * 1.25;
+                const g = new T.ConeGeometry(rad, h, 8, 5), p = g.attributes.position, cs = [];
+                for (let i = 0; i < p.count; i++) {
+                    const ny = p.getY(i) / h + .5;
+                    const j = Math.sin(i * 12.9898 + k * 7.3) * 0.5;
+                    const j2 = Math.cos(i * 7.13 + k * 3.9) * 0.5;
+                    p.setX(i, p.getX(i) + j * h * .14);
+                    p.setZ(i, p.getZ(i) + j2 * h * .14);
+                    p.setY(i, p.getY(i) + (ny > .1 && ny < .95 ? j * h * .09 : 0));
+                    const ridge = ny + j * .09;
+                    const c = ridge > .62 ? [.96, .98, 1.0] : ridge > .44 ? [.52, .62, .76] : [.34, .44, .50];
+                    cs.push(...c);
+                }
+                g.setAttribute('color', new T.Float32BufferAttribute(cs, 3)); g.computeVertexNormals();
+                const m = add(g, mt, x, h / 2 - 4, z); m.userData.ns = 1;
+            }
+            // Closer lower green-blue foothills (Nagarkot / Shivapuri ridge silhouette)
+            for (let k = 0; k < 18; k++) {
+                const th = k * (Math.PI * 2 / 18) + .16, [x, z] = Pm(th, 255 + (k % 2) * 16);
+                const h = 28 + ((k * 29) % 6) * 6, rad = h * 2.1;
+                const g = new T.ConeGeometry(rad, h, 7, 3), p = g.attributes.position, cs = [];
+                for (let i = 0; i < p.count; i++) {
+                    const ny = p.getY(i) / h + .5;
+                    const j = Math.sin(i * 9.31 + k * 5.1) * 0.5;
+                    p.setX(i, p.getX(i) + j * h * .18);
+                    p.setZ(i, p.getZ(i) + j * h * .18);
+                    const c = ny > .75 ? [.38, .49, .54] : [.26, .39, .33];
+                    cs.push(...c);
+                }
+                g.setAttribute('color', new T.Float32BufferAttribute(cs, 3)); g.computeVertexNormals();
+                const m = add(g, mt, x, h / 2 - 3, z); m.userData.ns = 1;
+            }
+
             /* sky dome with clouds + drifting cloud sprites */
             const sk = new T.Mesh(new T.SphereGeometry(800, 48, 24), new T.MeshBasicMaterial({ map: TX(T, 'sky'), side: T.BackSide, fog: false, depthWrite: false })); sk.userData.ns = 1; G.add(sk);
             const cm = new T.SpriteMaterial({ map: TX(T, 'cloud'), transparent: true, opacity: .75, depthWrite: false, fog: false }), cl = [];
             for (let k = 0; k < 12; k++) { const s = new T.Sprite(cm); s.scale.set(180 + R() * 160, 90 + R() * 50, 1); s.position.set((R() - .5) * 700, 110 + R() * 70, -80 - R() * 320); s.userData.ns = 1; G.add(s); cl.push(s) }
+
+            /* volumetric sunbeam shafts aligned with warm directional sunlight */
+            const beamMat = new T.ShaderMaterial({
+                transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide,
+                uniforms: { uTime: { value: 0 }, uCol: { value: new T.Color(0xffe1aa) } },
+                vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
+                fragmentShader: `
+                    uniform float uTime; uniform vec3 uCol; varying vec2 vUv;
+                    void main(){
+                        float side = sin(vUv.x * 3.14159);
+                        float fade = smoothstep(0.0, 0.25, vUv.y) * smoothstep(1.0, 0.15, vUv.y);
+                        float sh = 0.85 + 0.15 * sin(uTime * 0.4 + vUv.x * 6.0);
+                        float a = 0.0;
+                        gl_FragColor = vec4(uCol, a);
+                    }`
+            });
+            [[-8, 22, -6, 12, 54, .32], [6, 20, -14, 15, 58, -.18], [-18, 17, -18, 11, 46, .25], [14, 24, 4, 13, 52, .12]].forEach(([bx, by, bz, bw, bh, ry]) => {
+                const bm = new T.Mesh(new T.PlaneGeometry(bw, bh), beamMat);
+                bm.position.set(bx, by, bz); bm.rotation.set(0, ry, -.52); bm.renderOrder = 5; bm.userData.ns = 1; G.add(bm);
+            });
+
+            /* low-lying atmospheric mist drifting near the pond & distant shrines */
+            const mistTex = TX(T, 'mist'), mists = [];
+            for (let k = 0; k < 12; k++) {
+                const sm = new T.SpriteMaterial({ map: mistTex, transparent: true, opacity: 0.0, depthWrite: false });
+                const sp = new T.Sprite(sm);
+                const mx = k < 4 ? POND_X + (R() - .5) * 18 : (R() - .5) * 76;
+                const mz = k < 4 ? POND_Z + (R() - .5) * 14 : -8 - R() * 52;
+                sp.position.set(mx, 1.8 + R() * 2.4, mz);
+                sp.scale.set(22 + R() * 18, 5.5 + R() * 3.5, 1);
+                sp.userData.m = { bx: mx, ph: R() * 6.28, sp: .00018 + R() * .00015 };
+                sp.userData.ns = 1; G.add(sp); mists.push(sp);
+            }
+
+            /* 320 instanced falling flower petals */
+            const NPET = 320, petalGeo = new T.PlaneGeometry(.24, .16);
+            const petalMat = new T.MeshStandardMaterial({ color: 0xffffff, roughness: .7, emissive: 0x3a1820, emissiveIntensity: .15, side: T.DoubleSide });
+            const petalIM = new T.InstancedMesh(petalGeo, petalMat, NPET);
+            const petalCols = [0xffeaf0, 0xfbd0db, 0xf5b3c4, 0xfff3dc, 0xffffff];
+            const petals = [];
+            for (let i = 0; i < NPET; i++) {
+                const p = { x: (R() - .5) * 62, y: R() * 28, z: (R() - .5) * 62 - 6, vy: .018 + R() * .022, wx: R() * 6.28, wz: R() * 6.28, r1: R() * 6.28, r2: R() * 6.28, rs: (R() - .5) * .04 };
+                petals.push(p);
+                petalIM.setColorAt(i, new T.Color(petalCols[(R() * petalCols.length) | 0]));
+            }
+            petalIM.userData.ns = 1; G.add(petalIM);
+
             /* prayer flags */
             const fcol = [0xb9432a, 0xd9a73a, 0xf4eee0, 0x4f7d30, 0x2a4f8a], flags = [];
             [[[-30, -14], [-18, -36]], [[26, 22], [36, -6]]].forEach(([a, b]) => {
                 const h = 10;[a, b].forEach(([x, z]) => add(new T.CylinderGeometry(.14, .18, h, 6), woodT, x, h / 2, z));
                 for (let i = 0; i < 16; i++) { const t = (i + .5) / 16, x = a[0] + (b[0] - a[0]) * t, z = a[1] + (b[1] - a[1]) * t, y = h - .3 - 1.6 * Math.sin(Math.PI * t), f = add(new T.PlaneGeometry(.7, .9), new T.MeshStandardMaterial({ color: fcol[i % 5], side: T.DoubleSide, roughness: .9 }), x, y - .5, z); f.rotation.y = Math.atan2(b[0] - a[0], b[1] - a[1]) + Math.PI / 2; f.userData.p = i; flags.push(f) }
             });
+
             /* pigeons and white doves */
             const mkP = pigeonFactory(T), birds = [], stand = [];
             for (let k = 0; k < 18; k++) { const b = mkP(k % 7 < 4 ? 'p' : 'w', false); b.userData.f = { rad: 11 + (k % 6) * 2.6, h: 5 + (k % 5) * 1.7, sp: .00013 + (k % 4) * .00004, ph: k * 1.7, dir: k % 2 ? 1 : -1 }; G.add(b); birds.push(b) }
             [[3, 2.6, 9.2], [-3.4, 1.05, 12.5], [5.2, 1.05, 11.4], [-5.5, 2.6, 8.2], [7.5, 0, 16], [-8, 0, 15], [10, 0, 6], [-11, 0, 3]].forEach(([x, y, z], i) => { const b = mkP(i % 3 === 0 ? 'w' : 'p', true); b.position.set(x, y + .35, z); b.rotation.y = i * 1.3; b.userData.s = i; G.add(b); stand.push(b) });
+
+            const pDM = new T.Object3D();
             api.ticks.push(t => {
+                const ts = t * .001;
+                causticUni.uTime.value = ts;
+                waterUni.uTime.value = ts;
+                beamMat.uniforms.uTime.value = ts;
+                if (api.windUni) api.windUni.uTime.value = ts;
+                // Fish swimming along smooth looping paths beneath water surface
+                for (let i = 0; i < fishes.length; i++) {
+                    const f = fishes[i], u = f.userData.swim, a = u.ph + t * u.sp * u.dir;
+                    const fx = Math.cos(a) * u.rx, fz = Math.sin(a * 1.0) * u.rz;
+                    const nx = Math.cos(a + .05 * u.dir) * u.rx, nz = Math.sin(a + .05 * u.dir) * u.rz;
+                    f.position.set(fx, u.y + Math.sin(ts * 1.2 + u.ph) * .06, fz);
+                    f.rotation.y = Math.atan2(nx - fx, nz - fz);
+                    f.userData.tail.rotation.y = Math.sin(t * u.wSp + u.ph) * .42;
+                }
+                // Drifting mist
+                for (let i = 0; i < mists.length; i++) { const m = mists[i], u = m.userData.m; m.position.x = u.bx + Math.sin(t * u.sp + u.ph) * 4.5 }
+                // Falling petals
+                for (let i = 0; i < NPET; i++) {
+                    const p = petals[i];
+                    p.y -= p.vy;
+                    p.x += Math.sin(ts * .7 + p.wx) * .018 + .006;
+                    p.z += Math.cos(ts * .55 + p.wz) * .014;
+                    p.r1 += p.rs; p.r2 += p.rs * .7;
+                    if (p.y < .08) { p.y = 26; p.x = (p.x + 31) % 62 - 31 }
+                    pDM.position.set(p.x, p.y, p.z);
+                    pDM.rotation.set(p.r1, p.r2, p.r1 * .5);
+                    pDM.scale.set(1, 1, 1);
+                    pDM.updateMatrix();
+                    petalIM.setMatrixAt(i, pDM.matrix);
+                }
+                petalIM.instanceMatrix.needsUpdate = true;
+                // Birds, flags, sky & clouds (original animation preserved)
                 birds.forEach(b => { const u = b.userData.f, a = u.ph + t * u.sp * u.dir; b.position.set(Math.sin(a) * u.rad, u.h + Math.sin(a * 3) * .7, Math.cos(a) * u.rad); b.rotation.y = a + (u.dir > 0 ? Math.PI / 2 : -Math.PI / 2); b.rotation.z = -.25 * u.dir; const fl = Math.sin(t * .016 + u.ph) * (.55 + .45 * Math.sin(t * .0007 + u.ph)), w = b.userData; w.wl.rotation.z = -fl; w.wr.rotation.z = fl });
                 stand.forEach(b => { const s = b.userData.s, hd = b.userData.hd; hd.position.z = .55 + Math.max(0, Math.sin(t * .004 + s * 2)) * .12; hd.rotation.y = Math.sin(t * .0013 + s) * .5 });
                 flags.forEach(f => { f.rotation.x = Math.sin(t * .003 + f.userData.p * .6) * .25 }); sk.rotation.y = t * .000004; cl.forEach((s, i) => { s.position.x += .012 * (1 + i % 3); if (s.position.x > 420) s.position.x = -420 })
             });
+
             /* story highlighting: the tier you are on glows, the rest dim */
             const hv = [0, 0, 0, 0, 0], tg = [1, 0, 0, 0, 0]; api.story = i => { for (let k = 0; k < 5; k++)tg[k] = k === i ? 1 : 0 };
             api.ticks.push(() => { let ch = false; for (let k = 0; k < 5; k++) { const d = tg[k] - hv[k]; if (Math.abs(d) > .004) { hv[k] += d * .09; ch = true } } if (ch) story.setHL(hv) }); story.setHL(hv);
             G.traverse(o => { if (!(o.isMesh || o.isInstancedMesh) || o.userData.ns) return; o.castShadow = !o.userData.g; o.receiveShadow = true });
             return G
         }
+
+        /* ---- renderer with soft shadows + cinematic bloom/grade/vignette/grain post-pass ---- */
         function mk3d(host, opt) {
             if (typeof THREE === 'undefined') { host.closest('.arch,.stick').classList.add('nogl'); return null }
             try {
-                const T = THREE, r = new T.WebGLRenderer({ antialias: true, alpha: true }); const shadows = !!opt.shadows && innerWidth > 860; r.setPixelRatio(Math.min(devicePixelRatio, opt.dpr || 2)); host.prepend(r.domElement); r.domElement.setAttribute('aria-hidden', 'true'); r.domElement.style.cssText = 'position:absolute;inset:0;width:100%;height:100%';
-                if (shadows) { r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap } r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = opt.exp || 1.05;
+                const T = THREE, r = new T.WebGLRenderer({ antialias: true, alpha: true });
+                const shadows = !!opt.shadows && innerWidth > 860;
+                const dpr = Math.min(devicePixelRatio, opt.dpr || 2);
+                r.setPixelRatio(dpr); host.prepend(r.domElement); r.domElement.setAttribute('aria-hidden', 'true'); r.domElement.style.cssText = 'position:absolute;inset:0;width:100%;height:100%';
+                if (shadows) { r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap }
+                r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = opt.exp || 1.08;
                 const scn = new T.Scene(), cam = new T.PerspectiveCamera(opt.fov, 1, .5, 1500);
-                scn.add(new T.HemisphereLight(opt.sky || 0xfff2dd, opt.gnd || 0x7a4428, opt.hemi || .75)); const dl = new T.DirectionalLight(0xfff0d2, opt.sun || 1.15); dl.position.set(70, 95, 55); scn.add(dl);
-                if (shadows) { dl.castShadow = true; dl.shadow.mapSize.set(2048, 2048); const c = dl.shadow.camera; c.left = c.bottom = -85; c.right = c.top = 85; c.near = 10; c.far = 260; dl.shadow.bias = -.0006 }
+                scn.add(new T.HemisphereLight(opt.sky || 0xfff2dd, opt.gnd || 0x7a4428, opt.hemi || .7));
+                const dl = new T.DirectionalLight(0xfff0d2, opt.sun || 1.45); dl.position.set(70, 95, 55); scn.add(dl);
+                if (shadows) {
+                    dl.castShadow = true; dl.shadow.mapSize.set(2048, 2048);
+                    const c = dl.shadow.camera; c.left = c.bottom = -68; c.right = c.top = 68; c.near = 12; c.far = 240;
+                    dl.shadow.bias = -.0003; dl.shadow.normalBias = .035;
+                }
                 const d2 = new T.DirectionalLight(0xffb98a, .3); d2.position.set(-40, 20, -30); scn.add(d2);
-                if (opt.fog) scn.fog = new T.Fog(0xc9c1aa, 120, 440);
-                const g = new T.Group(); scn.add(g); let W = 1, Hh = 1, vis = true; const api = { g, cam, ticks: [] };
+                // Fog removed for crisp, realistic daylight clarity
+                // Using original warm hemisphere + directional lighting balance (no cool blue PMREM wash)
+                const g = new T.Group(); scn.add(g); let W = 1, Hh = 1, vis = true, usePost = innerWidth > 860;
+                // Cinematic post-processing: render target + soft bloom/grade/vignette/grain shader
+                const rtOpt = { minFilter: T.LinearFilter, magFilter: T.LinearFilter, format: T.RGBAFormat };
+                const rt = new T.WebGLRenderTarget(1, 1, rtOpt);
+                const postScn = new T.Scene(), postCam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+                const postMat = new T.ShaderMaterial({
+                    uniforms: { tScene: { value: rt.texture }, uRes: { value: new T.Vector2(1, 1) }, uTime: { value: 0 } },
+                    vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }`,
+                    fragmentShader: `
+                        uniform sampler2D tScene; uniform vec2 uRes; uniform float uTime; varying vec2 vUv;
+                        float rnd(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
+                        void main(){
+                            vec2 tex = 1.0 / max(uRes, vec2(1.0));
+                            vec3 base = texture2D(tScene, vUv).rgb;
+                            // Soft 9-tap bloom around bright highlights (gold gajur, sky clouds, water glints)
+                            vec3 bsum = vec3(0.0);
+                            float wsum = 0.0;
+                            for(int x=-1;x<=1;x++) for(int y=-1;y<=1;y++){
+                                vec3 s = texture2D(tScene, vUv + vec2(float(x),float(y)) * tex * 4.5).rgb;
+                                float lum = dot(s, vec3(0.299,0.587,0.114));
+                                float w = smoothstep(0.88, 1.18, lum);
+                                bsum += s * w; wsum += 1.0;
+                            }
+                            vec3 col = base + (bsum / wsum) * 0.09;
+                            // Subtle warm cinema color grade (warm highlights, rich shadows)
+                            float l = dot(col, vec3(0.299, 0.587, 0.114));
+                            col = col;
+                            col = (col - 0.5) * 1.03 + 0.5;
+                            // Gentle edge vignette
+                            vec2 q = vUv - 0.5;
+                            col *= 1.0 - dot(q, q) * 0.16;
+                            // Fine film grain
+                            col += (rnd(vUv * uRes + fract(uTime) * 100.0) - 0.5) * 0.008;
+                            gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+                        }`
+                });
+                postScn.add(new T.Mesh(new T.PlaneGeometry(2, 2), postMat));
+                const api = { g, cam, ticks: [], setSunAngle: deg => { const rad = deg * Math.PI / 180; dl.position.set(Math.cos(rad) * 95, Math.sin(rad) * 95 + 28, 55); if (api.windUni) api.windUni.uSunDir.value.copy(dl.position).normalize(); } };
                 modelP.then(ab => { try { g.add(ab ? opt.build(T, ab, api) : buildTemple(T, opt.ground)) } catch (e) { console.error(e); g.add(buildTemple(T, opt.ground)) } host.classList.add('ready') });
-                const size = () => { W = host.clientWidth || 1; Hh = host.clientHeight || 1; r.setSize(W, Hh, false); cam.aspect = W / Hh; cam.updateProjectionMatrix() }; size(); new ResizeObserver(size).observe(host);
+                const size = () => {
+                    W = host.clientWidth || 1; Hh = host.clientHeight || 1;
+                    r.setSize(W, Hh, false); cam.aspect = W / Hh; cam.updateProjectionMatrix();
+                    const rw = Math.max(1, Math.floor(W * r.getPixelRatio())), rh = Math.max(1, Math.floor(Hh * r.getPixelRatio()));
+                    rt.setSize(rw, rh); postMat.uniforms.uRes.value.set(rw, rh);
+                };
+                size(); new ResizeObserver(size).observe(host);
                 new IntersectionObserver(es => vis = es[0].isIntersecting, { root: sc }).observe(host);
-                api.lowQ = () => { r.setPixelRatio(1); r.shadowMap.enabled = false; dl.castShadow = false; scn.traverse(o => { if (o.material) o.material.needsUpdate = true }) };
-                api.draw = t => { if (!vis || document.hidden) return; api.ticks.forEach(f => f(t)); opt.update(api, t, W, Hh); r.render(scn, cam) };
-                opt.update(api, 0, W, Hh); r.render(scn, cam); return api
+                api.lowQ = () => { usePost = false; r.setPixelRatio(1); r.shadowMap.enabled = false; dl.castShadow = false; scn.traverse(o => { if (o.material) o.material.needsUpdate = true }) };
+                const renderFrame = t => {
+                    if (usePost) {
+                        postMat.uniforms.uTime.value = t * .001;
+                        r.setRenderTarget(rt); r.render(scn, cam);
+                        r.setRenderTarget(null); r.render(postScn, postCam);
+                    } else { r.setRenderTarget(null); r.render(scn, cam) }
+                };
+                api.draw = t => { if (!vis || document.hidden) return; api.ticks.forEach(f => f(t)); opt.update(api, t, W, Hh); renderFrame(t) };
+                opt.update(api, 0, W, Hh); renderFrame(0); return api
             } catch (e) { host.closest('.arch,.stick').classList.add('nogl'); return null }
         }
         let heroScroll = 0;
@@ -3534,6 +4611,13 @@
                 a.cam.setViewOffset(W, H, wide ? -W * .2 : 0, wide ? 0 : H * .12, W, H); a.cam.updateProjectionMatrix()
             }
         });
+        setTimeout(() => {
+            const cw = $('#cWind'), cd = $('#cDens'), cs = $('#cSun');
+            if (cw) cw.addEventListener('input', () => { const v = parseFloat(cw.value); $('#vWind').textContent = v.toFixed(1) + '×'; if (path3d && path3d.windUni) path3d.windUni.uWind.value = v; });
+            if (cd) cd.addEventListener('input', () => { const v = parseFloat(cd.value); $('#vDens').textContent = Math.round(v * 100) + '%'; if (path3d && path3d.leafIM && path3d.leafTotal) path3d.leafIM.count = Math.max(1, Math.floor(path3d.leafTotal * v)); });
+            if (cs) cs.addEventListener('input', () => { const v = parseFloat(cs.value); $('#vSun').textContent = v + '°'; if (path3d && path3d.setSunAngle) path3d.setSunAngle(v); });
+        }, 60);
+
 
         /* ===== smooth pinned stories ===== */
         const pins = $$('.pin').map(el => ({ el, n: +el.dataset.n, slides: $$('.slide', el), ticks: $$('[data-t]', el), p: 0, sm: 0, cur: -1, done: -1, path: el.closest('#path') }));
